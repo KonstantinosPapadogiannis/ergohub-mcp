@@ -28,11 +28,26 @@ def main() -> None:
         default=[h for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h],
         help="extra Host header to accept, e.g. the tunnel or proxy hostname (repeatable)",
     )
+    parser.add_argument(
+        "--allow-shared-account",
+        action="store_true",
+        help="demo only: let token-less HTTP requests act as the ERGOHUB_USERNAME account "
+        "even when the server is reachable from outside",
+    )
     args = parser.parse_args()
     # httpx logs every request at INFO, including URLs with usernames; keep stderr quiet
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     if args.http:
+        exposed = bool(args.allowed_host) or args.host not in ("127.0.0.1", "localhost", "::1")
+        shared = bool(os.environ.get("ERGOHUB_USERNAME") or os.environ.get("ERGOHUB_PASSWORD"))
+        if exposed and shared and not args.allow_shared_account:
+            # Anyone who can reach the URL would act as that account; a secret path is not auth.
+            parser.error(
+                "refusing to expose the server with ERGOHUB_USERNAME/PASSWORD set: every caller "
+                "without a token would act as that account. Unset them, or pass "
+                "--allow-shared-account for a throwaway demo."
+            )
         security = None
         if args.allowed_host:
             # The SDK only accepts localhost Host headers by default (DNS rebinding
