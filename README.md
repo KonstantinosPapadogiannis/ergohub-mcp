@@ -80,11 +80,14 @@ Both use the same shape:
 Browser clients cannot start a local process; they need a public HTTPS URL.
 
 ```bash
-ergohub-mcp --http --port 8765          # or: docker build -t ergohub-mcp . && docker run -p 8765:8765 --env-file .env ergohub-mcp
+MCP_PATH=/mcp-$(openssl rand -hex 16) MCP_ALLOWED_HOSTS=<tunnel-host> ergohub-mcp --http
+# or: docker build -t ergohub-mcp . && docker run -p 8765:8765 --env-file .env ergohub-mcp
 cloudflared tunnel --url http://localhost:8765   # demo only
 ```
 
-Add `https://<tunnel>/mcp` as a custom connector (claude.ai: Settings → Connectors;
+`MCP_ALLOWED_HOSTS` is required behind a tunnel or proxy: the SDK's DNS-rebinding
+protection otherwise answers `421 Misdirected Request`. The random `MCP_PATH` keeps a
+demo URL from being guessed. Add `https://<tunnel><MCP_PATH>` as a custom connector (claude.ai: Settings → Connectors;
 ChatGPT: Settings → Connectors, developer mode). Each request may carry the user's
 ErgoHub JWT as `Authorization: Bearer <token>`, so every user acts as themselves.
 Without a token the server falls back to the env credentials.
