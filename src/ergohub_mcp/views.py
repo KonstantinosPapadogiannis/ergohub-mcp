@@ -1,0 +1,72 @@
+"""Whitelisted views of ErgoHub responses.
+
+Some ErgoHub endpoints return full JPA entities, including the client's
+User row with its password hash. Nothing from the API reaches the model
+unless it passes through one of these functions.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _pick(src: dict[str, Any], **fields: str) -> dict[str, Any]:
+    """Copy src[source_key] to out[out_key] for each out_key=source_key."""
+    return {out: src.get(key) for out, key in fields.items()}
+
+
+def user(u: dict[str, Any]) -> dict[str, Any]:
+    return _pick(u, id="id", username="username", email="email", role="role", verified="verified")
+
+
+def project(p: dict[str, Any]) -> dict[str, Any]:
+    """Accepts ProjectResponseDTO, PostProjectDTO or the raw Project entity."""
+    client = p.get("client")
+    freelancer = p.get("freelancer")
+    return {
+        "id": p.get("id"),
+        "title": p.get("title"),
+        "description": p.get("description"),
+        "budget": p.get("budget"),
+        "deadline": p.get("deadline"),
+        "status": p.get("projectStatus"),
+        "client": p.get("client_username")
+        or p.get("clientUsername")
+        or (client.get("username") if isinstance(client, dict) else None),
+        "freelancer": freelancer.get("username") if isinstance(freelancer, dict) else None,
+        "posted_at": p.get("posted_at") or p.get("created_at"),
+    }
+
+
+def application(a: dict[str, Any]) -> dict[str, Any]:
+    return _pick(
+        a,
+        id="id",
+        project_id="project_id",
+        project_title="projectTitle",
+        freelancer="freelancer",
+        status="applicationStatus",
+        cover_letter="cover_letter",
+        applied_at="created_at",
+    ) | {"has_cv": bool(a.get("cvFilePath"))}
+
+
+def notification(n: dict[str, Any]) -> dict[str, Any]:
+    return _pick(n, id="id", message="message", type="type", read="read", at="timestamp")
+
+
+def report(r: dict[str, Any]) -> dict[str, Any]:
+    return _pick(
+        r,
+        id="id",
+        project_title="projectTitle",
+        reporter="reporterUsername",
+        description="description",
+        status="status",
+        created_at="createdAt",
+        admin_response="adminResponse",
+    )
+
+
+def message(m: dict[str, Any]) -> dict[str, Any]:
+    return _pick(m, id="id", sender="sender", content="content", at="timestamp")

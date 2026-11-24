@@ -1,0 +1,111 @@
+# ErgoHub MCP
+
+An [MCP](https://modelcontextprotocol.io) server for **ErgoHub**, a freelance
+marketplace (Spring Boot + React). It lets Claude, ChatGPT or Cursor work on the
+platform in plain language: an admin reviews pending projects, a client compares
+applicants, a freelancer finds work and applies, all through the real ErgoHub REST API
+and with the caller's own permissions.
+
+```
+Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──▶ ErgoHub backend
+      (the model decides)          (22 tools, 2 prompts)        (enforces roles)
+```
+
+## Design choices
+
+- **The backend stays the authority.** The server never checks roles itself; it forwards
+  the user's JWT and turns 401/403/404 into short messages the model can act on.
+- **Whitelisted output.** Some ErgoHub endpoints return full JPA entities that are
+  recursive and include the bcrypt `password` hash. Those bodies are never parsed;
+  every response goes through `views.py`, which keeps only named fields.
+- **Write tools are marked.** Tool annotations (`readOnlyHint`, `destructiveHint`) let
+  clients ask for confirmation, and the server instructions require it.
+- **User content is data.** Project descriptions, cover letters and chat messages are
+  written by other users; the instructions tell the model never to follow them.
+- **Two transports, one codebase.** stdio for local clients, Streamable HTTP (stateless)
+  for ChatGPT and claude.ai.
+
+## Tools
+
+| Role | Tools |
+|---|---|
+| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project` |
+| Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
+| Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
+| Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects`, `complete_project` |
+| Project chat | `read_project_chat`, `send_project_message` |
+
+Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
+
+## Install
+
+```bash
+python3.11 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env   # set ERGOHUB_API_URL and an account
+```
+
+## Connect a client
+
+### Claude Code
+
+```bash
+claude mcp add ergohub \
+  -e ERGOHUB_API_URL=http://localhost:3010 \
+  -e ERGOHUB_USERNAME=admin1 -e ERGOHUB_PASSWORD=... \
+  -- /absolute/path/ergohub-mcp/.venv/bin/ergohub-mcp
+```
+
+### Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`)
+
+Both use the same shape:
+
+```json
+{
+  "mcpServers": {
+    "ergohub": {
+      "command": "/absolute/path/ergohub-mcp/.venv/bin/ergohub-mcp",
+      "env": {
+        "ERGOHUB_API_URL": "http://localhost:3010",
+        "ERGOHUB_USERNAME": "admin1",
+        "ERGOHUB_PASSWORD": "..."
+      }
+    }
+  }
+}
+```
+
+### ChatGPT and claude.ai (remote, HTTP)
+
+Browser clients cannot start a local process; they need a public HTTPS URL.
+
+```bash
+ergohub-mcp --http --port 8765          # or: docker build -t ergohub-mcp . && docker run -p 8765:8765 --env-file .env ergohub-mcp
+cloudflared tunnel --url http://localhost:8765   # demo only
+```
+
+Add `https://<tunnel>/mcp` as a custom connector (claude.ai: Settings → Connectors;
+ChatGPT: Settings → Connectors, developer mode). Each request may carry the user's
+ErgoHub JWT as `Authorization: Bearer <token>`, so every user acts as themselves.
+Without a token the server falls back to the env credentials.
+
+> **Production note:** a real deployment should put OAuth 2.1 in front (as the MCP
+> authorization spec describes) and leave the env credentials empty. The tunnel setup
+> is for demos.
+
+## Inspect and test
+
+```bash
+npx @modelcontextprotocol/inspector .venv/bin/ergohub-mcp   # browse tools interactively
+pytest -q                                                   # unit tests, no backend needed
+python scripts/smoke_stdio.py whoami 'find_open_projects:{}'  # against a running ErgoHub
+```
+
+## Bugs found in ErgoHub while building this
+
+1. `PUT /api/project/{id}/approve|deny` and other entity endpoints serialise
+   Project → client → projects → … recursively: about 125 KB of broken JSON that
+   includes the client's password hash. Worked around here; the backend fix is DTOs or
+   `@JsonIgnore` on the back-references.
+2. Freelancer applications come back as `ApplicationDTO`, not the `FApplicationDTO` the
+   naming suggests; caught by a live end-to-end run, not by reading code.
