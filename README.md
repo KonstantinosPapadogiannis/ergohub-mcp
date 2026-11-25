@@ -8,7 +8,7 @@ and with the caller's own permissions.
 
 ```
 Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──▶ ErgoHub backend
-      (the model decides)          (22 tools, 2 prompts)        (enforces roles)
+      (the model decides)          (27 tools, 2 prompts)        (enforces roles)
 ```
 
 ## Design choices
@@ -33,7 +33,9 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 | Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
 | Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
 | Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects`, `complete_project` |
-| Project chat | `read_project_chat`, `send_project_message` |
+| Client (search) | `search_freelancers` |
+| Project chat | `read_project_chat`, `send_project_message`, `list_conversations` |
+| Reviews | `review_counterpart`, `project_reviews`, `my_reviews` |
 
 Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
 
