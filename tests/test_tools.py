@@ -1,0 +1,102 @@
+"""Tool-level tests: each tool must call the current backend path and shape its output."""
+from types import SimpleNamespace
+
+import httpx
+import pytest
+import respx
+
+from ergohub_mcp import server
+from tests.test_client import BASE, make_jwt
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch):
+    monkeypatch.setenv("ERGOHUB_API_URL", BASE)
+    server._token_clients.clear()
+    yield
+    server._token_clients.clear()
+
+
+def ctx(role="CLIENT", sub="anna"):
+    return SimpleNamespace(headers={"authorization": f"Bearer {make_jwt(sub, role)}"})
+
+
+@respx.mock
+async def test_get_project_uses_secure_detail_endpoint():
+    route = respx.get(f"{BASE}/api/project/id/7").respond(200, json={
+        "id": 7, "title": "Site", "description": "d", "budget": 100.0, "deadline": "2030-01-01",
+        "clientUsername": "anna", "freelancerUsername": "nikos", "projectStatus": "IN_PROGRESS",
+        "createdAt": "2026-01-01T10:00:00"})
+    p = await server.get_project(ctx(), 7)
+    assert route.called
+    assert (p["client"], p["freelancer"], p["status"]) == ("anna", "nikos", "IN_PROGRESS")
+
+
+@respx.mock
+async def test_get_project_forbidden_is_a_tool_error():
+    respx.get(f"{BASE}/api/project/id/7").respond(403)
+    with pytest.raises(Exception, match="403|not allowed|permission|role"):
+        await server.get_project(ctx(), 7)
+
+
+@respx.mock
+async def test_my_applications_uses_me_path():
+    route = respx.get(f"{BASE}/api/me/applications").respond(200, json=[
+        {"id": 1, "project_id": 7, "projectTitle": "Site", "freelancer": "nikos",
+         "applicationStatus": "WAITING", "cover_letter": "x", "created_at": "t"}])
+    out = await server.my_applications(ctx("FREELANCER", "nikos"))
+    assert route.called and out[0]["status"] == "WAITING"
+
+
+@respx.mock
+async def test_applications_to_my_projects_filters():
+    respx.get(f"{BASE}/api/me/project-applications").respond(200, json=[
+        {"id": 1, "project_id": 7, "applicationStatus": "WAITING"},
+        {"id": 2, "project_id": 8, "applicationStatus": "WAITING"}])
+    out = await server.applications_to_my_projects(ctx(), project_id=8)
+    assert [a["id"] for a in out] == [2]
+
+
+@respx.mock
+async def test_apply_posts_json_cover_letter():
+    route = respx.post(f"{BASE}/api/projects/7/applications").respond(201, json={
+        "id": 3, "project_id": 7, "applicationStatus": "WAITING"})
+    await server.apply_to_project(ctx("FREELANCER", "nikos"), 7, "I fit this project very well.")
+    assert route.calls.last.request.read() == b'{"coverLetter":"I fit this project very well."}'
+
+
+@respx.mock
+async def test_list_conversations():
+    respx.get(f"{BASE}/api/conversations").respond(200, json=[
+        {"projectId": 7, "projectTitle": "Site", "counterpartUsername": "nikos",
+         "lastMessage": "hi", "lastMessageAt": "t"}])
+    out = await server.list_conversations(ctx())
+    assert out == [{"project_id": 7, "project_title": "Site", "counterpart": "nikos",
+                    "last_message": "hi", "last_message_at": "t"}]
+
+
+@respx.mock
+async def test_review_counterpart_posts_rating():
+    route = respx.post(f"{BASE}/api/projects/7/reviews").respond(201, json={
+        "id": 1, "projectId": 7, "authorUsername": "anna", "targetUsername": "nikos",
+        "rating": 5, "comment": "great"})
+    out = await server.review_counterpart(ctx(), 7, 5, "great")
+    assert route.called and out["target"] == "nikos" and out["rating"] == 5
+
+
+@respx.mock
+async def test_project_reviews_and_my_reviews():
+    respx.get(f"{BASE}/api/projects/7/reviews").respond(200, json=[{"id": 1, "rating": 4}])
+    respx.get(f"{BASE}/api/me/reviews").respond(200, json=[{"id": 2, "rating": 5}])
+    assert (await server.project_reviews(ctx(), 7))[0]["rating"] == 4
+    assert (await server.my_reviews(ctx()))[0]["rating"] == 5
+
+
+@respx.mock
+async def test_search_freelancers_public_directory():
+    route = respx.get(url__regex=rf"{BASE}/api/public/freelancers.*").respond(200, json={
+        "items": [{"username": "nikos", "displayName": "Nikos", "averageRating": 4.5,
+                     "reviewCount": 2, "email": "leak@x.gr"}]})
+    out = await server.search_freelancers(ctx(), q="react", city="Athens")
+    assert "q=react" in str(route.calls.last.request.url)
+    assert out[0]["username"] == "nikos" and "email" not in out[0]

@@ -33,8 +33,9 @@ def project(p: dict[str, Any]) -> dict[str, Any]:
         "client": p.get("client_username")
         or p.get("clientUsername")
         or (client.get("username") if isinstance(client, dict) else None),
-        "freelancer": freelancer.get("username") if isinstance(freelancer, dict) else None,
-        "posted_at": p.get("posted_at") or p.get("created_at"),
+        "freelancer": p.get("freelancerUsername")
+        or (freelancer.get("username") if isinstance(freelancer, dict) else None),
+        "posted_at": p.get("posted_at") or p.get("created_at") or p.get("createdAt"),
     }
 
 
@@ -70,3 +71,36 @@ def report(r: dict[str, Any]) -> dict[str, Any]:
 
 def message(m: dict[str, Any]) -> dict[str, Any]:
     return _pick(m, id="id", sender="sender", content="content", at="timestamp")
+
+
+def conversation(c: dict[str, Any]) -> dict[str, Any]:
+    return _pick(
+        c,
+        project_id="projectId",
+        project_title="projectTitle",
+        counterpart="counterpartUsername",
+        last_message="lastMessage",
+        last_message_at="lastMessageAt",
+    )
+
+
+def review(r: dict[str, Any]) -> dict[str, Any]:
+    return _pick(
+        r,
+        id="id",
+        project_id="projectId",
+        project_title="projectTitle",
+        author="authorUsername",
+        target="targetUsername",
+        rating="rating",
+        comment="comment",
+        created_at="createdAt",
+    )
+
+
+def public_review(r: dict[str, Any]) -> dict[str, Any]:
+    return _pick(r, author="authorName", rating="rating", comment="comment", created_at="createdAt")
+
+
+def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
+    return {k: f.get(k) for k in ("username", "displayName", "title", "city", "hourlyRate", "averageRating", "reviewCount", "skills") if k in f}

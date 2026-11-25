@@ -7,6 +7,7 @@ backend's own role checks (@PreAuthorize) still decide what is allowed.
 from __future__ import annotations
 
 import os
+from urllib.parse import urlencode
 from datetime import date
 from typing import Annotated, Any, Literal
 
@@ -147,22 +148,25 @@ async def get_project(
 
 
 async def _find_project(ctx: Context, project_id: int) -> dict[str, Any]:
-    # /api/project/id/{id} returns the raw entity (recursive JSON with password hashes),
-    # so look the project up in the DTO lists this role is allowed to read.
-    try:
-        role = (await _client(ctx).identity()).role
-    except ErgoHubError as exc:
-        raise ToolError(str(exc)) from exc
-    sources = {
-        "ADMIN": ["/api/project/allProjects"],
-        "CLIENT": ["/api/project/my-projects"],
-        "FREELANCER": ["/api/project/available", "/api/project/freelancer/my-projects"],
-    }.get(role, [])
-    for path in sources:
-        for p in await _call(ctx, "GET", path) or []:
-            if p.get("id") == project_id:
-                return views.project(p)
-    raise ToolError(f"Project {project_id} not found, or not visible to a {role or 'user'} account.")
+    # GET /api/project/id/{id} returns ProjectDetailDTO and the backend decides visibility.
+    p = await _call(ctx, "GET", f"/api/project/id/{project_id}")
+    if not isinstance(p, dict):
+        raise ToolError(f"Project {project_id} not found.")
+    return views.project(p)
+
+
+@mcp.tool(annotations=READ)
+async def search_freelancers(
+    ctx: Context,
+    q: Annotated[str | None, Field(description="Text to match in name, title or skills.")] = None,
+    category: Annotated[str | None, Field(description="Category slug.")] = None,
+    city: Annotated[str | None, Field()] = None,
+) -> list[dict[str, Any]]:
+    """[ANY ROLE] Search the public freelancer directory (approved freelancers with a profile),
+    best rated first. Contains no contact details."""
+    params = {k: v for k, v in {"q": q, "category": category, "city": city, "size": 20}.items() if v}
+    page = await _call(ctx, "GET", f"/api/public/freelancers?{urlencode(params)}") or {}
+    return [views.freelancer_card(f) for f in page.get("items", [])]
 
 
 # --- admin -----------------------------------------------------------------
@@ -299,8 +303,7 @@ async def applications_to_my_projects(
 ) -> list[dict[str, Any]]:
     """[CLIENT] List freelancers' applications to the signed-in client's projects,
     with cover letters, so you can compare candidates."""
-    me = await _me(ctx)
-    apps = [views.application(a) for a in await _call(ctx, "GET", f"/api/client/{me}/my-applications") or []]
+    apps = [views.application(a) for a in await _call(ctx, "GET", "/api/me/project-applications") or []]
     if project_id is not None:
         apps = [a for a in apps if a["project_id"] == project_id]
     if status:
@@ -347,16 +350,17 @@ async def apply_to_project(
 ) -> dict[str, Any]:
     """[FREELANCER] Apply to an open project with a cover letter (no CV attachment).
     The client is notified."""
-    me = await _me(ctx)
-    a = await _call(ctx, "POST", f"/api/project/{project_id}/apply/{me}", text_body=cover_letter)
+    a = await _call(
+        ctx, "POST", f"/api/projects/{project_id}/applications",
+        json_body={"coverLetter": cover_letter},
+    )
     return views.application(a)
 
 
 @mcp.tool(annotations=READ)
 async def my_applications(ctx: Context) -> list[dict[str, Any]]:
     """[FREELANCER] List the signed-in freelancer's applications and their status."""
-    me = await _me(ctx)
-    apps = await _call(ctx, "GET", f"/api/freelancer/{me}/my-applications") or []
+    apps = await _call(ctx, "GET", "/api/me/applications") or []
     return [views.application(a) for a in apps]
 
 
@@ -393,6 +397,45 @@ async def send_project_message(
     """[CLIENT, FREELANCER] Send a chat message on a project. The other party is notified."""
     m = await _call(ctx, "POST", f"/api/chat/{project_id}/send", json_body={"content": content})
     return views.message(m)
+
+
+@mcp.tool(annotations=READ)
+async def list_conversations(ctx: Context) -> list[dict[str, Any]]:
+    """[CLIENT, FREELANCER] List the chat inbox: one row per project chat with the other party
+    and the last message."""
+    return [views.conversation(c) for c in await _call(ctx, "GET", "/api/conversations") or []]
+
+
+# --- reviews ---------------------------------------------------------------
+
+@mcp.tool(annotations=WRITE)
+async def review_counterpart(
+    ctx: Context,
+    project_id: Annotated[int, Field(description="A COMPLETED project id.")],
+    rating: Annotated[int, Field(ge=1, le=5, description="1 to 5 stars.")],
+    comment: Annotated[str, Field(max_length=2000, description="Optional written review.")] = "",
+) -> dict[str, Any]:
+    """[CLIENT, FREELANCER] Review the other participant of a COMPLETED project, once per project.
+    The reviewed user is notified."""
+    r = await _call(
+        ctx, "POST", f"/api/projects/{project_id}/reviews",
+        json_body={"rating": rating, "comment": comment},
+    )
+    return views.review(r)
+
+
+@mcp.tool(annotations=READ)
+async def project_reviews(
+    ctx: Context, project_id: Annotated[int, Field(description="Project id.")]
+) -> list[dict[str, Any]]:
+    """[CLIENT, FREELANCER] List the reviews written on a project you take part in."""
+    return [views.review(r) for r in await _call(ctx, "GET", f"/api/projects/{project_id}/reviews") or []]
+
+
+@mcp.tool(annotations=READ)
+async def my_reviews(ctx: Context) -> list[dict[str, Any]]:
+    """[CLIENT, FREELANCER] List the reviews other users wrote about the signed-in user."""
+    return [views.review(r) for r in await _call(ctx, "GET", "/api/me/reviews") or []]
 
 
 # --- prompts ---------------------------------------------------------------
