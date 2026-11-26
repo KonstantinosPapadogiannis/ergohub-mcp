@@ -100,3 +100,40 @@ async def test_search_freelancers_public_directory():
     out = await server.search_freelancers(ctx(), q="react", city="Athens")
     assert "q=react" in str(route.calls.last.request.url)
     assert out[0]["username"] == "nikos" and "email" not in out[0]
+
+
+ACTION = {
+    "id": "a1", "conversationId": "c1", "messageSeq": 2, "tool": "post_project",
+    "title": "Δημοσίευση project", "params": {"title": "Site", "description": "x" * 500, "budget": 100},
+    "display": {"secret": "ui"}, "status": "CONFIRMED", "createdAt": "2026-11-26T10:00:00Z",
+    "expiresAt": "2026-11-26T10:30:00Z", "decidedAt": "2026-11-26T10:01:00Z",
+    "resultSummary": "Created project 9", "resultEntities": [{"type": "project", "id": 9}],
+}
+
+
+@respx.mock
+async def test_my_assistant_actions_calls_backend_with_since():
+    route = respx.get(f"{BASE}/api/assistant/actions").respond(200, json=[ACTION])
+    out = await server.my_assistant_actions(ctx(), since="2026-11-25T00:00:00Z", limit=5)
+    req = route.calls.last.request
+    assert req.url.params["since"] == "2026-11-25T00:00:00Z" and req.url.params["limit"] == "5"
+    row = out[0]
+    assert set(row) == {"tool", "title", "status", "created_at", "decided_at", "result_summary", "entities", "params"}
+    assert row["status"] == "CONFIRMED" and row["entities"] == [{"type": "project", "id": 9}]
+    assert row["params"] == {"title": "Site", "budget": 100}  # the 500-char description is left out
+    assert "display" not in row and "id" not in row
+
+
+@respx.mock
+async def test_limit_bounds():
+    route = respx.get(f"{BASE}/api/assistant/actions").respond(200, json=[])
+    await server.my_assistant_actions(ctx(), limit=500)
+    assert route.calls.last.request.url.params["limit"] == "50"
+    await server.my_assistant_actions(ctx(), limit=0)
+    assert route.calls.last.request.url.params["limit"] == "1"
+    assert "since" not in route.calls.last.request.url.params
+
+
+async def test_bad_since_is_a_tool_error():
+    with pytest.raises(Exception, match="since"):
+        await server.my_assistant_actions(ctx(), since="yesterday")

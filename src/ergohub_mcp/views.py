@@ -104,3 +104,20 @@ def public_review(r: dict[str, Any]) -> dict[str, Any]:
 
 def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
     return {k: f.get(k) for k in ("username", "displayName", "title", "city", "hourlyRate", "averageRating", "reviewCount", "skills") if k in f}
+
+
+def assistant_action(a: dict[str, Any]) -> dict[str, Any]:
+    """One row of the user's assistant history; long param values (texts) are left out."""
+    params = a.get("params")
+    if isinstance(params, dict):
+        params = {k: v for k, v in params.items() if not (isinstance(v, str) and len(v) > 200)}
+    return _pick(
+        a,
+        tool="tool",
+        title="title",
+        status="status",
+        created_at="createdAt",
+        decided_at="decidedAt",
+        result_summary="resultSummary",
+        entities="resultEntities",
+    ) | {"params": params}

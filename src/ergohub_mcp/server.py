@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from urllib.parse import urlencode
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -436,6 +436,25 @@ async def project_reviews(
 async def my_reviews(ctx: Context) -> list[dict[str, Any]]:
     """[CLIENT, FREELANCER] List the reviews other users wrote about the signed-in user."""
     return [views.review(r) for r in await _call(ctx, "GET", "/api/me/reviews") or []]
+
+
+@mcp.tool(annotations=READ)
+async def my_assistant_actions(
+    ctx: Context,
+    since: Annotated[str | None, Field(description="Only actions created at or after this ISO-8601 instant, e.g. 2026-11-25T00:00:00Z.")] = None,
+    limit: Annotated[int, Field(ge=1, le=50, description="How many actions to return (1-50).")] = 20,
+) -> list[dict[str, Any]]:
+    """[ANY ROLE] List what the signed-in user did through the assistant (changes they confirmed or
+    cancelled), newest first, with the outcome. Use it for questions like "what did I do yesterday"."""
+    query = {"limit": max(1, min(limit, 50))}
+    if since:
+        try:
+            datetime.fromisoformat(since.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ToolError("since must be an ISO-8601 date-time, e.g. 2026-11-25T00:00:00Z.") from exc
+        query["since"] = since
+    rows = await _call(ctx, "GET", f"/api/assistant/actions?{urlencode(query)}")
+    return [views.assistant_action(a) for a in rows or []]
 
 
 # --- prompts ---------------------------------------------------------------
