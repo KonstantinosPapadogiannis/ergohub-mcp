@@ -137,3 +137,21 @@ async def test_limit_bounds():
 async def test_bad_since_is_a_tool_error():
     with pytest.raises(Exception, match="since"):
         await server.my_assistant_actions(ctx(), since="yesterday")
+
+
+@respx.mock
+async def test_review_project_sends_the_required_reason():
+    put = respx.put(f"{BASE}/api/project/7/approve").respond(200, json={})
+    respx.get(f"{BASE}/api/project/id/7").respond(200, json={
+        "id": 7, "title": "Site", "description": "d", "budget": 100.0, "deadline": "2030-01-01",
+        "clientUsername": "anna", "projectStatus": "OPEN", "createdAt": "2026-01-01T10:00:00"})
+    await server.review_project(ctx("ADMIN", "root"), 7, "approve", "Looks fine")
+    assert put.calls.last.request.read() == b'{"reason":"Looks fine"}'
+
+
+@respx.mock
+async def test_set_user_approval_sends_verified_and_reason():
+    put = respx.put(f"{BASE}/api/user/maria/verify").respond(200, json={})
+    out = await server.set_user_approval(ctx("ADMIN", "root"), "maria", "Documents checked", True)
+    assert out == {"username": "maria", "approved": True}
+    assert put.calls.last.request.read() == b'{"verified":true,"reason":"Documents checked"}'

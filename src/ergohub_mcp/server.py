@@ -209,11 +209,12 @@ async def list_users(
 async def set_user_approval(
     ctx: Context,
     username: Annotated[str, Field(description="Exact ErgoHub username.")],
+    reason: Annotated[str, Field(min_length=1, max_length=1000, description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.")],
     approved: Annotated[bool, Field(description="true approves the account, false revokes approval.")] = True,
 ) -> dict[str, Any]:
     """[ADMIN] Approve (or revoke) a user account. New accounts cannot log in until approved.
     ErgoHub emails the user about the change."""
-    await _call(ctx, "PUT", f"/api/user/{username}/verify", json_body=approved, read_body=False)
+    await _call(ctx, "PUT", f"/api/user/{username}/verify", json_body={"verified": approved, "reason": reason}, read_body=False)
     return {"username": username, "approved": approved}
 
 
@@ -232,9 +233,10 @@ async def review_project(
     ctx: Context,
     project_id: Annotated[int, Field(description="Project id.")],
     decision: Annotated[Literal["approve", "deny"], Field(description="approve publishes it to freelancers; deny rejects it.")],
+    reason: Annotated[str, Field(min_length=1, max_length=1000, description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.")],
 ) -> dict[str, Any]:
     """[ADMIN] Approve or deny a PENDING project. Only approved projects are visible to freelancers."""
-    await _call(ctx, "PUT", f"/api/project/{project_id}/{decision}", read_body=False)
+    await _call(ctx, "PUT", f"/api/project/{project_id}/{decision}", json_body={"reason": reason}, read_body=False)
     return await _find_project(ctx, project_id)
 
 
