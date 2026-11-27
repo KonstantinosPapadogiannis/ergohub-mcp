@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from ergohub_mcp import server
+from ergohub_mcp import server, views
 from tests.test_client import BASE, make_jwt
 
 
@@ -169,6 +169,11 @@ async def test_set_user_approval_sends_verified_and_reason():
     out = await server.set_user_approval(ctx("ADMIN", "root"), "maria", "Documents checked", True)
     assert out == {"username": "maria", "approved": True}
     assert put.calls.last.request.read() == b'{"verified":true,"reason":"Documents checked"}'
+
+
+def test_project_posted_at_is_in_greek_time():
+    out = views.project({"id": 7, "posted_at": "2026-11-26T22:30:00Z"})
+    assert out["posted_at"] == "2026-11-27T00:30:00+02:00"
 
 
 @respx.mock

@@ -48,7 +48,7 @@ def project(p: dict[str, Any]) -> dict[str, Any]:
         or (client.get("username") if isinstance(client, dict) else None),
         "freelancer": p.get("freelancerUsername")
         or (freelancer.get("username") if isinstance(freelancer, dict) else None),
-        "posted_at": p.get("posted_at") or p.get("created_at") or p.get("createdAt"),
+        "posted_at": _greek_time(p.get("posted_at")) or p.get("created_at") or p.get("createdAt"),
     }
 
 
