@@ -61,8 +61,7 @@ def application(a: dict[str, Any]) -> dict[str, Any]:
         freelancer="freelancer",
         status="applicationStatus",
         cover_letter="cover_letter",
-        applied_at="created_at",
-    ) | {"has_cv": bool(a.get("cvFilePath"))}
+    ) | {"applied_at": _greek_time(a.get("created_at")), "has_cv": bool(a.get("cvFilePath"))}
 
 
 def notification(n: dict[str, Any]) -> dict[str, Any]:

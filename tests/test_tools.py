@@ -43,9 +43,10 @@ async def test_get_project_forbidden_is_a_tool_error():
 async def test_my_applications_uses_me_path():
     route = respx.get(f"{BASE}/api/me/applications").respond(200, json=[
         {"id": 1, "project_id": 7, "projectTitle": "Site", "freelancer": "nikos",
-         "applicationStatus": "WAITING", "cover_letter": "x", "created_at": "t"}])
+         "applicationStatus": "WAITING", "cover_letter": "x", "created_at": "2026-11-26T22:30:00Z"}])
     out = await server.my_applications(ctx("FREELANCER", "nikos"))
     assert route.called and out[0]["status"] == "WAITING"
+    assert out[0]["applied_at"] == "2026-11-27T00:30:00+02:00"
 
 
 @respx.mock
