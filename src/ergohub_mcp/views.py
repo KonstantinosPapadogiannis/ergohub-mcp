@@ -42,6 +42,7 @@ def project(p: dict[str, Any]) -> dict[str, Any]:
         "budget": p.get("budget"),
         "deadline": p.get("deadline"),
         "status": p.get("projectStatus"),
+        "status_reason": p.get("statusReason"),
         "client": p.get("client_username")
         or p.get("clientUsername")
         or (client.get("username") if isinstance(client, dict) else None),

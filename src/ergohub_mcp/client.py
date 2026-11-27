@@ -56,6 +56,18 @@ _STATUS_HINTS = {
 }
 
 
+def _reason(r: httpx.Response) -> str:
+    """The backend's own explanation from its RFC 7807 body, for rejected requests."""
+    if r.status_code not in (400, 409):
+        return ""
+    try:
+        body = r.json()
+        code, detail = body["code"], body["detail"]
+    except (ValueError, KeyError, TypeError):
+        return ""
+    return f" {code}: {str(detail)[:300]}"
+
+
 class ErgoHubClient:
     """One authenticated ErgoHub session.
 
@@ -152,7 +164,7 @@ class ErgoHubClient:
                 continue
             if r.status_code >= 400:
                 hint = _STATUS_HINTS.get(r.status_code, f"ErgoHub returned HTTP {r.status_code}.")
-                raise ErgoHubError(hint)
+                raise ErgoHubError(hint + _reason(r))
             if not read_body or not r.content:
                 return None
             try:

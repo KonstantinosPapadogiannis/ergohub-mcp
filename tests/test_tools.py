@@ -168,3 +168,19 @@ async def test_set_user_approval_sends_verified_and_reason():
     out = await server.set_user_approval(ctx("ADMIN", "root"), "maria", "Documents checked", True)
     assert out == {"username": "maria", "approved": True}
     assert put.calls.last.request.read() == b'{"verified":true,"reason":"Documents checked"}'
+
+
+@respx.mock
+async def test_my_projects_shows_why_a_project_was_denied():
+    respx.get(f"{BASE}/api/project/my-projects").respond(200, json=[
+        {"id": 7, "title": "Site", "projectStatus": "DENIED", "statusReason": "Too vague"}])
+    out = await server.my_projects(ctx())
+    assert out[0]["status_reason"] == "Too vague"
+
+
+@respx.mock
+async def test_conflict_tells_why():
+    respx.post(f"{BASE}/api/projects/7/applications").respond(409, json={
+        "status": 409, "code": "APPLICATION_DUPLICATE", "detail": "You have already applied to this project"})
+    with pytest.raises(Exception, match=r"409.*APPLICATION_DUPLICATE: You have already applied"):
+        await server.apply_to_project(ctx("FREELANCER", "nikos"), 7, "I fit this project very well.")
