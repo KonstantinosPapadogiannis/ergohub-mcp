@@ -125,6 +125,19 @@ async def test_my_assistant_actions_calls_backend_with_since():
 
 
 @respx.mock
+@pytest.mark.parametrize("utc, greek", [
+    ("2026-11-26T10:00:00Z", "2026-11-26T12:00:00+02:00"),  # winter time
+    ("2026-07-15T22:30:05.123456Z", "2026-07-16T01:30:05+03:00"),  # summer time, next day
+    (None, None),  # still pending
+])
+async def test_assistant_action_times_are_greek_time(utc, greek):
+    respx.get(f"{BASE}/api/assistant/actions").respond(
+        200, json=[ACTION | {"createdAt": utc, "decidedAt": utc}])
+    row = (await server.my_assistant_actions(ctx()))[0]
+    assert (row["created_at"], row["decided_at"]) == (greek, greek)
+
+
+@respx.mock
 async def test_limit_bounds():
     route = respx.get(f"{BASE}/api/assistant/actions").respond(200, json=[])
     await server.my_assistant_actions(ctx(), limit=500)

@@ -7,12 +7,24 @@ unless it passes through one of these functions.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
+
+GREECE = ZoneInfo("Europe/Athens")
 
 
 def _pick(src: dict[str, Any], **fields: str) -> dict[str, Any]:
     """Copy src[source_key] to out[out_key] for each out_key=source_key."""
     return {out: src.get(key) for out, key in fields.items()}
+
+
+def _greek_time(instant: str | None) -> str | None:
+    """A backend instant (UTC) as ISO-8601 in Greek time, offset included."""
+    if not instant:
+        return instant
+    parsed = datetime.fromisoformat(instant.replace("Z", "+00:00"))
+    return parsed.astimezone(GREECE).isoformat(timespec="seconds")
 
 
 def user(u: dict[str, Any]) -> dict[str, Any]:
@@ -116,8 +128,10 @@ def assistant_action(a: dict[str, Any]) -> dict[str, Any]:
         tool="tool",
         title="title",
         status="status",
-        created_at="createdAt",
-        decided_at="decidedAt",
         result_summary="resultSummary",
         entities="resultEntities",
-    ) | {"params": params}
+    ) | {
+        "created_at": _greek_time(a.get("createdAt")),
+        "decided_at": _greek_time(a.get("decidedAt")),
+        "params": params,
+    }

@@ -447,7 +447,8 @@ async def my_assistant_actions(
     limit: Annotated[int, Field(ge=1, le=50, description="How many actions to return (1-50).")] = 20,
 ) -> list[dict[str, Any]]:
     """[ANY ROLE] List what the signed-in user did through the assistant (changes they confirmed or
-    cancelled), newest first, with the outcome. Use it for questions like "what did I do yesterday"."""
+    cancelled), newest first, with the outcome. created_at and decided_at are already in Greek time
+    (Europe/Athens). Use it for questions like "what did I do yesterday"."""
     query = {"limit": max(1, min(limit, 50))}
     if since:
         try:
