@@ -376,7 +376,8 @@ async def my_assigned_projects(ctx: Context) -> list[dict[str, Any]]:
 async def complete_project(
     ctx: Context, project_id: Annotated[int, Field(description="An IN_PROGRESS project id.")]
 ) -> dict[str, Any]:
-    """[FREELANCER, ADMIN] Mark an assigned project as COMPLETED. The client is notified."""
+    """[CLIENT, FREELANCER, ADMIN] Mark an IN_PROGRESS project as COMPLETED: its client, its assigned
+    freelancer or an admin. The other party is notified."""
     return views.project(await _call(ctx, "PUT", f"/api/project/{project_id}/complete"))
 
 
