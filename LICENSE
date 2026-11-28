@@ -1,0 +1,87 @@
+ErgoHub MCP Proprietary License
+All Rights Reserved
+
+Copyright (c) 2025-2026 Konstantinos Papadogiannis and Anastasiia Zervas.
+
+THIS IS NOT OPEN-SOURCE SOFTWARE.
+
+"Software" means everything in this repository: source code, configuration,
+database schema, documentation, manuals, designs, graphics, screenshots and
+any other material, in whole or in part. "Owners" means the copyright holders
+named above.
+
+The Software is published for one purpose only: to let prospective employers,
+clients and other reviewers assess the work of the Owners. Publication does not
+place the Software in the public domain and grants no licence beyond what is
+stated below.
+
+1. LIMITED PERMISSION
+
+You may, for the sole purpose of assessing the Owners' work:
+  (a) view and read the Software; and
+  (b) download it and run an unmodified copy privately, on equipment you
+      control, with test data only, and delete it when the assessment ends.
+
+This permission is personal, non-exclusive, non-transferable and revocable.
+
+2. PROHIBITED USES
+
+Without the prior written permission of all Owners you may not, directly or
+indirectly:
+  (a) copy, reproduce or store the Software except as section 1 requires;
+  (b) modify, translate, adapt, port or create derivative works of it;
+  (c) distribute, publish, mirror, sublicense, sell, rent, lend or otherwise
+      transfer it;
+  (d) use it, or any part of it, in production, in a product or service, hosted
+      or offered to others, or for any commercial or internal business purpose;
+  (e) incorporate any code, design, text or asset from it into another work;
+  (f) present it, or any part of it, as your own work, including in coursework,
+      a portfolio or a job application;
+  (g) use it to train, fine-tune, evaluate or build datasets for any machine
+      learning or artificial intelligence system;
+  (h) remove or alter any copyright, licence or attribution notice; or
+  (i) use the name, logo or visual identity of the Software.
+
+3. GITHUB
+
+Where the Software is hosted on GitHub, the GitHub Terms of Service allow other
+GitHub users to view it and to fork it within GitHub's own functionality. That
+is the only right those terms add. A fork remains subject to this licence and
+confers no right to use, modify or redistribute the Software.
+
+4. OWNERSHIP AND CONTRIBUTIONS
+
+All right, title and interest in the Software remain with the Owners. No right
+is granted by implication, estoppel or otherwise. Unsolicited contributions are
+not accepted.
+
+5. THIRD-PARTY COMPONENTS
+
+Libraries, fonts, images and other components created by third parties remain
+subject to their own licences. This licence does not limit any right those
+licences give you.
+
+6. TERMINATION
+
+Any breach of this licence ends your permission immediately and automatically.
+You must then stop all use and destroy every copy in your possession. The
+Owners reserve every remedy available under law, including injunctive relief and
+damages.
+
+7. NO WARRANTY, NO LIABILITY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NON-INFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE OWNERS ARE NOT LIABLE FOR
+ANY CLAIM, DAMAGE OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+8. GOVERNING LAW
+
+This licence is governed by the law of Greece, and the courts of Athens, Greece
+have jurisdiction, without prejudice to any mandatory rule of law that applies.
+
+PERMISSION REQUESTS
+
+Konstantinos Papadogiannis - konstantinospapadogiannis.dev@gmail.com
+https://github.com/KonstantinosPapadogiannis
+Anastasiia Zervas - https://github.com/naasssssty

@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "MCP server that exposes the ErgoHub freelance platform to Claude, ChatGPT and Cursor"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
 dependencies = ["mcp>=2.3,<3", "httpx>=0.27", "tzdata"]
 
 [project.optional-dependencies]

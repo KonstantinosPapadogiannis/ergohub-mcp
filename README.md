@@ -1,5 +1,9 @@
 # ErgoHub MCP
 
+**Part of the [ErgoHub](https://github.com/KonstantinosPapadogiannis/cloud-native-freelance-platform) ecosystem.**
+The web platform lives in its own repository; this server is the layer through which
+AI assistants, including the one built into ErgoHub, work with it.
+
 An [MCP](https://modelcontextprotocol.io) server for **ErgoHub**, a freelance
 marketplace (Spring Boot + React). It lets Claude, ChatGPT or Cursor work on the
 platform in plain language: an admin reviews pending projects, a client compares
@@ -10,6 +14,14 @@ and with the caller's own permissions.
 Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──▶ ErgoHub backend
       (the model decides)          (28 tools, 2 prompts)        (enforces roles)
 ```
+
+![The in-app ErgoHub assistant asking for approval before publishing a project](docs/screenshots/assistant-confirm.png)
+
+*The assistant inside ErgoHub uses these tools. Changes are shown as a card that the user must confirm.*
+
+![The in-app assistant answering with a table of the client's projects](docs/screenshots/assistant-table.png)
+
+*An answer built from live platform data.*
 
 ## Design choices
 
@@ -37,6 +49,8 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 | Reviews | `review_counterpart`, `project_reviews`, `my_reviews` |
 
 Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
+
+![Overview of the 28 tools grouped by role](docs/screenshots/tools.png)
 
 ## Install
 
@@ -106,11 +120,13 @@ pytest -q                                                   # unit tests, no bac
 python scripts/smoke_stdio.py whoami 'find_open_projects:{}'  # against a running ErgoHub
 ```
 
-## Bugs found in ErgoHub while building this
+## Authors
 
-1. `PUT /api/project/{id}/approve|deny` and other entity endpoints serialise
-   Project → client → projects → … recursively: about 125 KB of broken JSON that
-   includes the client's password hash. Worked around here; the backend fix is DTOs or
-   `@JsonIgnore` on the back-references.
-2. Freelancer applications come back as `ApplicationDTO`, not the `FApplicationDTO` the
-   naming suggests; caught by a live end-to-end run, not by reading code.
+- [Konstantinos Papadogiannis](https://github.com/KonstantinosPapadogiannis) - konstantinospapadogiannis.dev@gmail.com
+- [Anastasiia Zervas](https://github.com/naasssssty)
+
+## License
+
+**Proprietary. All rights reserved. This is not open-source software.** The code is
+public so that employers and clients can assess it. You may read it and run it
+privately for that purpose only; see [LICENSE](LICENSE).
