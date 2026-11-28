@@ -90,9 +90,12 @@ def conversation(c: dict[str, Any]) -> dict[str, Any]:
         c,
         project_id="projectId",
         project_title="projectTitle",
+        freelancer="freelancerUsername",
         counterpart="counterpartUsername",
         last_message="lastMessage",
         last_message_at="lastMessageAt",
+        can_send="canSend",
+        read_only_reason="sendBlock",
     )
 
 

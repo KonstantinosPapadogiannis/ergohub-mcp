@@ -140,6 +140,7 @@ class ErgoHubClient:
         *,
         json_body: Any = None,
         text_body: str | None = None,
+        params: dict[str, Any] | None = None,
         read_body: bool = True,
     ) -> Any:
         """Call the API. With read_body=False the response body is discarded:
@@ -149,6 +150,8 @@ class ErgoHubClient:
             token = await self._token_or_login()
             headers = {"Authorization": f"Bearer {token}"}
             kwargs: dict[str, Any] = {"headers": headers}
+            if params:
+                kwargs["params"] = params
             if text_body is not None:
                 headers["Content-Type"] = "text/plain"
                 kwargs["content"] = text_body.encode()

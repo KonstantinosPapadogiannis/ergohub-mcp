@@ -70,10 +70,27 @@ async def test_apply_posts_json_cover_letter():
 async def test_list_conversations():
     respx.get(f"{BASE}/api/conversations").respond(200, json=[
         {"projectId": 7, "projectTitle": "Site", "counterpartUsername": "nikos",
+         "freelancerUsername": "nikos", "canSend": False, "sendBlock": "APPLICATION_REJECTED",
          "lastMessage": "hi", "lastMessageAt": "t"}])
     out = await server.list_conversations(ctx())
-    assert out == [{"project_id": 7, "project_title": "Site", "counterpart": "nikos",
-                    "last_message": "hi", "last_message_at": "t"}]
+    assert out == [{"project_id": 7, "project_title": "Site", "freelancer": "nikos", "counterpart": "nikos",
+                    "last_message": "hi", "last_message_at": "t", "can_send": False,
+                    "read_only_reason": "APPLICATION_REJECTED"}]
+
+
+@respx.mock
+async def test_chat_tools_name_the_conversation_only_when_asked():
+    read = respx.get(f"{BASE}/api/chat/7/messages").respond(200, json=[])
+    send = respx.post(f"{BASE}/api/chat/7/send").respond(200, json={"id": 1, "sender": "anna", "content": "hi"})
+
+    await server.read_project_chat(ctx(), 7)
+    await server.send_project_message(ctx(), 7, "hi")
+    assert read.calls.last.request.url.query == send.calls.last.request.url.query == b""
+
+    await server.read_project_chat(ctx(), 7, freelancer="eleni p")
+    await server.send_project_message(ctx(), 7, "hi", freelancer="eleni p")
+    assert read.calls.last.request.url.params["freelancer"] == "eleni p"
+    assert send.calls.last.request.url.params["freelancer"] == "eleni p"
 
 
 @respx.mock

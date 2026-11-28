@@ -320,7 +320,7 @@ async def decide_application(
     decision: Annotated[Literal["accept", "reject"], Field()],
 ) -> dict[str, Any]:
     """[CLIENT] Accept or reject an application. Accepting assigns the freelancer, moves the
-    project to IN_PROGRESS and opens the project chat; it cannot be undone from here."""
+    project to IN_PROGRESS and closes the other applicants' conversations; it cannot be undone from here."""
     action = "approve" if decision == "accept" else "reject"
     a = await _call(ctx, "PUT", f"/api/application/{application_id}/{action}")
     return views.application(a)
@@ -381,31 +381,52 @@ async def complete_project(
     return views.project(await _call(ctx, "PUT", f"/api/project/{project_id}/complete"))
 
 
-# --- project chat (client and assigned freelancer) --------------------------
+# --- project chat (one conversation per project and freelancer) --------------
+
+ChatFreelancer = Annotated[
+    str | None,
+    Field(description="Freelancer username of the conversation, e.g. an applicant. "
+                      "Omit for the assigned freelancer; a freelancer never needs it."),
+]
+
+
+def _thread(freelancer: str | None) -> dict[str, str] | None:
+    return {"freelancer": freelancer} if freelancer else None
+
 
 @mcp.tool(annotations=READ)
 async def read_project_chat(
-    ctx: Context, project_id: Annotated[int, Field(description="An IN_PROGRESS project id.")]
+    ctx: Context,
+    project_id: Annotated[int, Field(description="Project id.")],
+    freelancer: ChatFreelancer = None,
 ) -> list[dict[str, Any]]:
-    """[CLIENT, FREELANCER] Read the chat between a project's client and its assigned freelancer."""
-    return [views.message(m) for m in await _call(ctx, "GET", f"/api/chat/{project_id}/messages") or []]
+    """[CLIENT, FREELANCER] Read one conversation of a project: between its client and the assigned
+    freelancer or an applicant."""
+    messages = await _call(ctx, "GET", f"/api/chat/{project_id}/messages", params=_thread(freelancer))
+    return [views.message(m) for m in messages or []]
 
 
 @mcp.tool(annotations=WRITE)
 async def send_project_message(
     ctx: Context,
-    project_id: Annotated[int, Field(description="An IN_PROGRESS project id.")],
+    project_id: Annotated[int, Field(description="Project id.")],
     content: Annotated[str, Field(min_length=1, max_length=2000)],
+    freelancer: ChatFreelancer = None,
 ) -> dict[str, Any]:
-    """[CLIENT, FREELANCER] Send a chat message on a project. The other party is notified."""
-    m = await _call(ctx, "POST", f"/api/chat/{project_id}/send", json_body={"content": content})
+    """[CLIENT, FREELANCER] Send a chat message in one conversation of a project. Before assignment only
+    the client can start it, with an applicant who is waiting; the applicant may then reply. The other
+    party is notified."""
+    m = await _call(
+        ctx, "POST", f"/api/chat/{project_id}/send",
+        json_body={"content": content}, params=_thread(freelancer),
+    )
     return views.message(m)
 
 
 @mcp.tool(annotations=READ)
 async def list_conversations(ctx: Context) -> list[dict[str, Any]]:
-    """[CLIENT, FREELANCER] List the chat inbox: one row per project chat with the other party
-    and the last message."""
+    """[CLIENT, FREELANCER] List the chat inbox: one row per conversation (project and freelancer)
+    with the other party, the last message and whether it accepts new messages."""
     return [views.conversation(c) for c in await _call(ctx, "GET", "/api/conversations") or []]
 
 
