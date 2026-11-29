@@ -1,0 +1,1179 @@
+{
+  "additions": [],
+  "frozen": {
+    "prompts": {
+      "admin_daily_review": {
+        "arguments": [],
+        "description": "Walk an admin through everything waiting for a decision today.",
+        "name": "admin_daily_review",
+        "title": "Admin daily review"
+      },
+      "compare_applicants": {
+        "arguments": [
+          {
+            "name": "project_id",
+            "required": true
+          }
+        ],
+        "description": "Help a client choose between freelancers who applied to one project.",
+        "name": "compare_applicants",
+        "title": "Compare applicants"
+      }
+    },
+    "tools": {
+      "admin_overview": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ADMIN] One-call dashboard: users waiting for approval, projects waiting for approval,\n    open reports, and project counts by status. Use this to answer 'what needs my attention?'.",
+        "input_schema": {
+          "properties": {},
+          "title": "admin_overviewArguments",
+          "type": "object"
+        },
+        "name": "admin_overview",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "admin_overviewDictOutput",
+          "type": "object"
+        }
+      },
+      "applications_to_my_projects": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT] List freelancers' applications to the signed-in client's projects,\n    with cover letters, so you can compare candidates.",
+        "input_schema": {
+          "properties": {
+            "project_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Only applications for this project.",
+              "title": "Project Id"
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "WAITING",
+                    "APPROVED",
+                    "REJECTED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Status"
+            }
+          },
+          "title": "applications_to_my_projectsArguments",
+          "type": "object"
+        },
+        "name": "applications_to_my_projects",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "applications_to_my_projectsOutput",
+          "type": "object"
+        }
+      },
+      "apply_to_project": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[FREELANCER] Apply to an open project with a cover letter (no CV attachment).\n    The client is notified.",
+        "input_schema": {
+          "properties": {
+            "cover_letter": {
+              "description": "Why the freelancer fits this project.",
+              "minLength": 20,
+              "title": "Cover Letter",
+              "type": "string"
+            },
+            "project_id": {
+              "description": "Id of an open project.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id",
+            "cover_letter"
+          ],
+          "title": "apply_to_projectArguments",
+          "type": "object"
+        },
+        "name": "apply_to_project",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "apply_to_projectDictOutput",
+          "type": "object"
+        }
+      },
+      "complete_project": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[CLIENT, FREELANCER, ADMIN] Mark an IN_PROGRESS project as COMPLETED: its client, its assigned\n    freelancer or an admin. The other party is notified.",
+        "input_schema": {
+          "properties": {
+            "project_id": {
+              "description": "An IN_PROGRESS project id.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "title": "complete_projectArguments",
+          "type": "object"
+        },
+        "name": "complete_project",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "complete_projectDictOutput",
+          "type": "object"
+        }
+      },
+      "decide_application": {
+        "annotations": {
+          "destructive_hint": true,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[CLIENT] Accept or reject an application. Accepting assigns the freelancer, moves the\n    project to IN_PROGRESS and closes the other applicants' conversations; it cannot be undone from here.",
+        "input_schema": {
+          "properties": {
+            "application_id": {
+              "description": "Application id.",
+              "title": "Application Id",
+              "type": "integer"
+            },
+            "decision": {
+              "enum": [
+                "accept",
+                "reject"
+              ],
+              "title": "Decision",
+              "type": "string"
+            }
+          },
+          "required": [
+            "application_id",
+            "decision"
+          ],
+          "title": "decide_applicationArguments",
+          "type": "object"
+        },
+        "name": "decide_application",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "decide_applicationDictOutput",
+          "type": "object"
+        }
+      },
+      "find_open_projects": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[FREELANCER] Search approved projects that are open for applications.",
+        "input_schema": {
+          "properties": {
+            "keyword": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Case-insensitive match on title or description.",
+              "title": "Keyword"
+            },
+            "min_budget": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Min Budget"
+            }
+          },
+          "title": "find_open_projectsArguments",
+          "type": "object"
+        },
+        "name": "find_open_projects",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "find_open_projectsOutput",
+          "type": "object"
+        }
+      },
+      "get_project": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ANY ROLE] Get one project's details: title, description, budget, deadline, status and client.\n    Admins see every project, clients their own, freelancers open or assigned ones.",
+        "input_schema": {
+          "properties": {
+            "project_id": {
+              "description": "ErgoHub project id.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "title": "get_projectArguments",
+          "type": "object"
+        },
+        "name": "get_project",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "get_projectDictOutput",
+          "type": "object"
+        }
+      },
+      "list_all_projects": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ADMIN] List every project on the platform.",
+        "input_schema": {
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "APPROVED",
+                    "DENIED",
+                    "IN_PROGRESS",
+                    "COMPLETED",
+                    "EXPIRED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Filter by project status.",
+              "title": "Status"
+            }
+          },
+          "title": "list_all_projectsArguments",
+          "type": "object"
+        },
+        "name": "list_all_projects",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "list_all_projectsOutput",
+          "type": "object"
+        }
+      },
+      "list_conversations": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT, FREELANCER] List the chat inbox: one row per conversation (project and freelancer)\n    with the other party, the last message and whether it accepts new messages.",
+        "input_schema": {
+          "properties": {},
+          "title": "list_conversationsArguments",
+          "type": "object"
+        },
+        "name": "list_conversations",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "list_conversationsOutput",
+          "type": "object"
+        }
+      },
+      "list_notifications": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ANY ROLE] List the signed-in user's notifications, newest first.",
+        "input_schema": {
+          "properties": {
+            "unread_only": {
+              "default": true,
+              "description": "Only return unread notifications.",
+              "title": "Unread Only",
+              "type": "boolean"
+            }
+          },
+          "title": "list_notificationsArguments",
+          "type": "object"
+        },
+        "name": "list_notifications",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "list_notificationsOutput",
+          "type": "object"
+        }
+      },
+      "list_reports": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ADMIN] List reports that clients and freelancers filed about projects.",
+        "input_schema": {
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "IN_REVIEW",
+                    "RESOLVED",
+                    "DISMISSED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Filter by report status.",
+              "title": "Status"
+            }
+          },
+          "title": "list_reportsArguments",
+          "type": "object"
+        },
+        "name": "list_reports",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "list_reportsOutput",
+          "type": "object"
+        }
+      },
+      "list_users": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ADMIN] List platform users with role and approval state.",
+        "input_schema": {
+          "properties": {
+            "role": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ADMIN",
+                    "CLIENT",
+                    "FREELANCER"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Filter by role.",
+              "title": "Role"
+            },
+            "verified": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Filter by approval state.",
+              "title": "Verified"
+            }
+          },
+          "title": "list_usersArguments",
+          "type": "object"
+        },
+        "name": "list_users",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "list_usersOutput",
+          "type": "object"
+        }
+      },
+      "mark_all_notifications_read": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[ANY ROLE] Mark all of the signed-in user's notifications as read.",
+        "input_schema": {
+          "properties": {},
+          "title": "mark_all_notifications_readArguments",
+          "type": "object"
+        },
+        "name": "mark_all_notifications_read",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "title": "Result",
+              "type": "string"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "mark_all_notifications_readOutput",
+          "type": "object"
+        }
+      },
+      "my_applications": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[FREELANCER] List the signed-in freelancer's applications and their status.",
+        "input_schema": {
+          "properties": {},
+          "title": "my_applicationsArguments",
+          "type": "object"
+        },
+        "name": "my_applications",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "my_applicationsOutput",
+          "type": "object"
+        }
+      },
+      "my_assigned_projects": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[FREELANCER] List projects the signed-in freelancer has been assigned to.",
+        "input_schema": {
+          "properties": {},
+          "title": "my_assigned_projectsArguments",
+          "type": "object"
+        },
+        "name": "my_assigned_projects",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "my_assigned_projectsOutput",
+          "type": "object"
+        }
+      },
+      "my_assistant_actions": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ANY ROLE] List what the signed-in user did through the assistant (changes they confirmed or\n    cancelled), newest first, with the outcome. created_at and decided_at are already in Greek time\n    (Europe/Athens). Use it for questions like \"what did I do yesterday\".",
+        "input_schema": {
+          "properties": {
+            "limit": {
+              "default": 20,
+              "description": "How many actions to return (1-50).",
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "since": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Only actions created at or after this ISO-8601 instant, e.g. 2026-11-25T00:00:00Z.",
+              "title": "Since"
+            }
+          },
+          "title": "my_assistant_actionsArguments",
+          "type": "object"
+        },
+        "name": "my_assistant_actions",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "my_assistant_actionsOutput",
+          "type": "object"
+        }
+      },
+      "my_projects": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT] List the projects the signed-in client has posted.",
+        "input_schema": {
+          "properties": {},
+          "title": "my_projectsArguments",
+          "type": "object"
+        },
+        "name": "my_projects",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "my_projectsOutput",
+          "type": "object"
+        }
+      },
+      "my_reviews": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT, FREELANCER] List the reviews other users wrote about the signed-in user.",
+        "input_schema": {
+          "properties": {},
+          "title": "my_reviewsArguments",
+          "type": "object"
+        },
+        "name": "my_reviews",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "my_reviewsOutput",
+          "type": "object"
+        }
+      },
+      "post_project": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[CLIENT] Post a new project. It starts as PENDING until an admin approves it.",
+        "input_schema": {
+          "properties": {
+            "budget": {
+              "description": "Budget amount, as a number.",
+              "exclusiveMinimum": 0,
+              "title": "Budget",
+              "type": "number"
+            },
+            "deadline": {
+              "description": "Deadline, YYYY-MM-DD, in the future.",
+              "format": "date",
+              "title": "Deadline",
+              "type": "string"
+            },
+            "description": {
+              "minLength": 10,
+              "title": "Description",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 200,
+              "minLength": 3,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "description",
+            "budget",
+            "deadline"
+          ],
+          "title": "post_projectArguments",
+          "type": "object"
+        },
+        "name": "post_project",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "post_projectDictOutput",
+          "type": "object"
+        }
+      },
+      "project_reviews": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT, FREELANCER] List the reviews written on a project you take part in.",
+        "input_schema": {
+          "properties": {
+            "project_id": {
+              "description": "Project id.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "title": "project_reviewsArguments",
+          "type": "object"
+        },
+        "name": "project_reviews",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "project_reviewsOutput",
+          "type": "object"
+        }
+      },
+      "read_project_chat": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[CLIENT, FREELANCER] Read one conversation of a project: between its client and the assigned\n    freelancer or an applicant.",
+        "input_schema": {
+          "properties": {
+            "freelancer": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Freelancer username of the conversation, e.g. an applicant. Omit for the assigned freelancer; a freelancer never needs it.",
+              "title": "Freelancer"
+            },
+            "project_id": {
+              "description": "Project id.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "title": "read_project_chatArguments",
+          "type": "object"
+        },
+        "name": "read_project_chat",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "read_project_chatOutput",
+          "type": "object"
+        }
+      },
+      "review_counterpart": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[CLIENT, FREELANCER] Review the other participant of a COMPLETED project, once per project.\n    The reviewed user is notified.",
+        "input_schema": {
+          "properties": {
+            "comment": {
+              "default": "",
+              "description": "Optional written review.",
+              "maxLength": 2000,
+              "title": "Comment",
+              "type": "string"
+            },
+            "project_id": {
+              "description": "A COMPLETED project id.",
+              "title": "Project Id",
+              "type": "integer"
+            },
+            "rating": {
+              "description": "1 to 5 stars.",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Rating",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id",
+            "rating"
+          ],
+          "title": "review_counterpartArguments",
+          "type": "object"
+        },
+        "name": "review_counterpart",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "review_counterpartDictOutput",
+          "type": "object"
+        }
+      },
+      "review_project": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[ADMIN] Approve or deny a PENDING project. Only approved projects are visible to freelancers.",
+        "input_schema": {
+          "properties": {
+            "decision": {
+              "description": "approve publishes it to freelancers; deny rejects it.",
+              "enum": [
+                "approve",
+                "deny"
+              ],
+              "title": "Decision",
+              "type": "string"
+            },
+            "project_id": {
+              "description": "Project id.",
+              "title": "Project Id",
+              "type": "integer"
+            },
+            "reason": {
+              "description": "Why, in one sentence. ErgoHub requires it and keeps it in the audit log.",
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "project_id",
+            "decision",
+            "reason"
+          ],
+          "title": "review_projectArguments",
+          "type": "object"
+        },
+        "name": "review_project",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "review_projectDictOutput",
+          "type": "object"
+        }
+      },
+      "search_freelancers": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ANY ROLE] Search the public freelancer directory (approved freelancers with a profile),\n    best rated first. Contains no contact details.",
+        "input_schema": {
+          "properties": {
+            "category": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Category slug.",
+              "title": "Category"
+            },
+            "city": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "City"
+            },
+            "q": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Text to match in name, title or skills.",
+              "title": "Q"
+            }
+          },
+          "title": "search_freelancersArguments",
+          "type": "object"
+        },
+        "name": "search_freelancers",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "title": "Result",
+              "type": "array"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "search_freelancersOutput",
+          "type": "object"
+        }
+      },
+      "send_project_message": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[CLIENT, FREELANCER] Send a chat message in one conversation of a project. Before assignment only\n    the client can start it, with an applicant who is waiting; the applicant may then reply. The other\n    party is notified.",
+        "input_schema": {
+          "properties": {
+            "content": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Content",
+              "type": "string"
+            },
+            "freelancer": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Freelancer username of the conversation, e.g. an applicant. Omit for the assigned freelancer; a freelancer never needs it.",
+              "title": "Freelancer"
+            },
+            "project_id": {
+              "description": "Project id.",
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project_id",
+            "content"
+          ],
+          "title": "send_project_messageArguments",
+          "type": "object"
+        },
+        "name": "send_project_message",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "send_project_messageDictOutput",
+          "type": "object"
+        }
+      },
+      "set_user_approval": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[ADMIN] Approve (or revoke) a user account. New accounts cannot log in until approved.\n    ErgoHub emails the user about the change.",
+        "input_schema": {
+          "properties": {
+            "approved": {
+              "default": true,
+              "description": "true approves the account, false revokes approval.",
+              "title": "Approved",
+              "type": "boolean"
+            },
+            "reason": {
+              "description": "Why, in one sentence. ErgoHub requires it and keeps it in the audit log.",
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Reason",
+              "type": "string"
+            },
+            "username": {
+              "description": "Exact ErgoHub username.",
+              "title": "Username",
+              "type": "string"
+            }
+          },
+          "required": [
+            "username",
+            "reason"
+          ],
+          "title": "set_user_approvalArguments",
+          "type": "object"
+        },
+        "name": "set_user_approval",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "set_user_approvalDictOutput",
+          "type": "object"
+        }
+      },
+      "update_report": {
+        "annotations": {
+          "destructive_hint": false,
+          "open_world_hint": false,
+          "read_only_hint": false
+        },
+        "description": "[ADMIN] Change a report's status and reply to the reporter, who gets a notification.",
+        "input_schema": {
+          "properties": {
+            "admin_response": {
+              "description": "Reply shown to the reporter.",
+              "title": "Admin Response",
+              "type": "string"
+            },
+            "report_id": {
+              "description": "Report id.",
+              "title": "Report Id",
+              "type": "integer"
+            },
+            "status": {
+              "description": "New status.",
+              "enum": [
+                "PENDING",
+                "IN_REVIEW",
+                "RESOLVED",
+                "DISMISSED"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "report_id",
+            "status",
+            "admin_response"
+          ],
+          "title": "update_reportArguments",
+          "type": "object"
+        },
+        "name": "update_report",
+        "output_schema": {
+          "properties": {
+            "result": {
+              "title": "Result",
+              "type": "string"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "title": "update_reportOutput",
+          "type": "object"
+        }
+      },
+      "whoami": {
+        "annotations": {
+          "open_world_hint": false,
+          "read_only_hint": true
+        },
+        "description": "[ANY ROLE] Show the signed-in ErgoHub user: username, role, approval state and token expiry.",
+        "input_schema": {
+          "properties": {},
+          "title": "whoamiArguments",
+          "type": "object"
+        },
+        "name": "whoami",
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "whoamiDictOutput",
+          "type": "object"
+        }
+      }
+    }
+  }
+}
