@@ -1,5 +1,7 @@
 {
-  "additions": [],
+  "additions": [
+    "search_knowledge"
+  ],
   "frozen": {
     "prompts": {
       "admin_daily_review": {

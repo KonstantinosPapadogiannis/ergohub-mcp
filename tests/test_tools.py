@@ -207,3 +207,22 @@ async def test_conflict_tells_why():
         "status": 409, "code": "APPLICATION_DUPLICATE", "detail": "You have already applied to this project"})
     with pytest.raises(Exception, match=r"409.*APPLICATION_DUPLICATE: You have already applied"):
         await server.apply_to_project(ctx("FREELANCER", "nikos"), 7, "I fit this project very well.")
+
+
+@respx.mock
+async def test_search_knowledge_posts_only_the_query():
+    route = respx.post(f"{BASE}/api/knowledge/search").respond(200, json={
+        "outcome": "ok", "asOf": "2026-12-01", "results": [
+            {"kind": "policy", "slug": "reviews", "version": 1, "clauseId": "REV-1.1",
+             "title": "Reviews", "text": "...", "url": None, "score": 0.71}]})
+    out = await server.search_knowledge(ctx("FREELANCER", "nikos"), "  how are reviews published?  ")
+    assert route.calls.last.request.read() == b'{"query":"how are reviews published?"}'
+    assert out["outcome"] == "ok" and out["as_of"] == "2026-12-01"
+    assert out["results"] == [{"kind": "policy", "section": "REV-1.1", "title": "Reviews", "text": "..."}]
+
+
+@respx.mock
+async def test_search_knowledge_unavailable_is_a_tool_error():
+    respx.post(f"{BASE}/api/knowledge/search").respond(503, json={"code": "KNOWLEDGE_UNAVAILABLE"})
+    with pytest.raises(Exception, match="503|unavailable|KNOWLEDGE"):
+        await server.search_knowledge(ctx(), "how do I apply?")

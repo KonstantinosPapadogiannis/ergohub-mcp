@@ -121,6 +121,12 @@ def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
     return {k: f.get(k) for k in ("username", "displayName", "title", "city", "hourlyRate", "averageRating", "reviewCount", "skills") if k in f}
 
 
+def knowledge_result(r: dict[str, Any]) -> dict[str, Any]:
+    """One passage of ErgoHub's own texts. Only policy clauses have a section to cite by number."""
+    section = {"section": r.get("clauseId")} if r.get("kind") == "policy" else {}
+    return {"kind": r.get("kind"), **section, "title": r.get("title"), "text": r.get("text")}
+
+
 def assistant_action(a: dict[str, Any]) -> dict[str, Any]:
     """One row of the user's assistant history; long param values (texts) are left out."""
     params = a.get("params")

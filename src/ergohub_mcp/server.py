@@ -169,6 +169,22 @@ async def search_freelancers(
     return [views.freelancer_card(f) for f in page.get("items", [])]
 
 
+@mcp.tool(annotations=READ)
+async def search_knowledge(
+    ctx: Context,
+    query: Annotated[str, Field(min_length=1, max_length=500, description="The question, in the user's own words (Greek or English).")],
+) -> dict[str, Any]:
+    """[ANY ROLE] Search ErgoHub's own texts: policies, help pages and what the platform can do.
+    Use it for questions about rules and how things work. Returns only passages the signed-in user's
+    role may see; outcome "insufficient_evidence" means the texts do not answer the question."""
+    answer = await _call(ctx, "POST", "/api/knowledge/search", json_body={"query": query.strip()}) or {}
+    return {
+        "outcome": answer.get("outcome"),
+        "as_of": answer.get("asOf"),
+        "results": [views.knowledge_result(r) for r in answer.get("results", [])],
+    }
+
+
 # --- admin -----------------------------------------------------------------
 
 @mcp.tool(annotations=READ)
