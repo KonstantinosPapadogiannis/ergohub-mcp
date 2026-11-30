@@ -41,16 +41,34 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 
 | Role | Tools |
 |---|---|
-| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `my_assistant_actions` |
+| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `complete_project`, `my_assistant_actions` |
 | Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
-| Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application`, `complete_project` |
-| Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects`, `complete_project` |
+| Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
+| Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects` |
 | Project chat | `read_project_chat`, `send_project_message`, `list_conversations` |
 | Reviews | `review_counterpart`, `project_reviews`, `my_reviews` |
 
 Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
 
 ![Overview of the tools grouped by role](docs/screenshots/tools.png)
+
+### Searching ErgoHub's texts
+
+`search_knowledge` is for questions about the rules and about how the platform works. It takes
+a question of up to 500 characters, in Greek or English, and returns:
+
+| Field | Meaning |
+|---|---|
+| `outcome` | `ok`, or `insufficient_evidence` when the texts do not answer the question |
+| `as_of` | The date for which the texts apply |
+| `results` | Matching passages: `kind` (`policy`, `help` or `capability`), `title`, `text` and, for a policy clause, its number in `section` |
+
+The API returns only the passages that the caller's role may read. The tool needs an ErgoHub
+installation with
+[knowledge search](https://github.com/KonstantinosPapadogiannis/cloud-native-freelance-platform#optional-knowledge-search)
+turned on.
+
+![The in-app assistant answering a question about how the platform works and naming the source](docs/screenshots/assistant-answer.png)
 
 ## Install
 
