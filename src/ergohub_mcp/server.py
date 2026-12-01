@@ -7,10 +7,12 @@ backend's own role checks (@PreAuthorize) still decide what is allowed.
 from __future__ import annotations
 
 import os
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from urllib.parse import urlencode
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
+import httpx
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
@@ -57,8 +59,9 @@ def _base_url() -> str:
 
 
 _env_client: ErgoHubClient | None = None
-_token_clients: dict[str, ErgoHubClient] = {}
-_MAX_TOKEN_CLIENTS = 256
+# One connection pool for every caller that brings its own token. It stores no cookies,
+# so nothing the backend sends to one user can travel with another user's request.
+_token_http = httpx.AsyncClient(cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])), timeout=15.0)
 
 
 def _client(ctx: Context) -> ErgoHubClient:
@@ -72,12 +75,8 @@ def _client(ctx: Context) -> ErgoHubClient:
     headers = ctx.headers or {}
     auth = headers.get("authorization") or headers.get("Authorization") or ""
     if auth.lower().startswith("bearer "):
-        token = auth[7:].strip()
-        if token not in _token_clients:
-            if len(_token_clients) >= _MAX_TOKEN_CLIENTS:
-                _token_clients.pop(next(iter(_token_clients)))
-            _token_clients[token] = ErgoHubClient(_base_url(), token=token)
-        return _token_clients[token]
+        # Built per call and dropped: the token is not verified yet, so it is not kept.
+        return ErgoHubClient(_base_url(), token=auth[7:].strip(), http=_token_http)
     if _env_client is None:
         try:
             _env_client = ErgoHubClient(

@@ -84,7 +84,9 @@ class ErgoHubClient:
         token: str | None = None,
         timeout: float = 15.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        http: httpx.AsyncClient | None = None,
     ) -> None:
+        """Pass `http` to share a connection pool; its owner then closes it."""
         if not token and not (username and password):
             raise ErgoHubError(
                 "No ErgoHub credentials. Set ERGOHUB_USERNAME and ERGOHUB_PASSWORD, "
@@ -93,12 +95,13 @@ class ErgoHubClient:
         self._username = username
         self._password = password
         self._token = token
-        self._http = httpx.AsyncClient(
-            base_url=base_url.rstrip("/"), timeout=timeout, transport=transport
-        )
+        self._base_url = base_url.rstrip("/")
+        self._owns_http = http is None
+        self._http = http or httpx.AsyncClient(timeout=timeout, transport=transport)
 
     async def aclose(self) -> None:
-        await self._http.aclose()
+        if self._owns_http:
+            await self._http.aclose()
 
     @property
     def can_relogin(self) -> bool:
@@ -107,7 +110,7 @@ class ErgoHubClient:
     async def login(self) -> str:
         try:
             r = await self._http.post(
-                "/api/login",
+                f"{self._base_url}/api/login",
                 json={"username": self._username, "password": self._password},
             )
         except httpx.HTTPError as exc:
@@ -158,7 +161,7 @@ class ErgoHubClient:
             elif json_body is not None:
                 kwargs["json"] = json_body
             try:
-                r = await self._http.request(method, path, **kwargs)
+                r = await self._http.request(method, self._base_url + path, **kwargs)
             except httpx.HTTPError as exc:
                 raise ErgoHubError(f"Cannot reach ErgoHub: {exc}") from exc
 

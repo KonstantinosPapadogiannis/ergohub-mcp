@@ -1,4 +1,6 @@
 """Tool-level tests: each tool must call the current backend path and shape its output."""
+import gc
+import weakref
 from types import SimpleNamespace
 
 import httpx
@@ -12,9 +14,7 @@ from tests.test_client import BASE, make_jwt
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
     monkeypatch.setenv("ERGOHUB_API_URL", BASE)
-    server._token_clients.clear()
     yield
-    server._token_clients.clear()
 
 
 def ctx(role="CLIENT", sub="anna"):
@@ -242,3 +242,23 @@ async def test_whoami_answers_only_after_the_backend_accepted_the_token():
     assert route.called
     assert (me["username"], me["role"]) == ("nikos", "FREELANCER")
 
+
+def test_bearer_token_sessions_are_not_retained():
+    ref = weakref.ref(server._client(ctx()))
+    gc.collect()
+    assert ref() is None
+
+
+def test_bearer_token_sessions_share_one_connection_pool():
+    assert server._client(ctx(sub="anna"))._http is server._client(ctx(sub="nikos"))._http
+
+
+@respx.mock
+async def test_shared_pool_never_replays_cookies_between_users():
+    route = respx.get(f"{BASE}/api/notifications").mock(side_effect=[
+        httpx.Response(200, json=[], headers={"set-cookie": "sid=anna; Path=/"}),
+        httpx.Response(200, json=[]),
+    ])
+    await server.list_notifications(ctx(sub="anna"))
+    await server.list_notifications(ctx(sub="nikos"))
+    assert "cookie" not in route.calls.last.request.headers
