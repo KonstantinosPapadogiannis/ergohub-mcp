@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from http.cookiejar import CookieJar, DefaultCookiePolicy
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -235,7 +235,8 @@ async def set_user_approval(
 ) -> dict[str, Any]:
     """[ADMIN] Approve (or revoke) a user account. New accounts cannot log in until approved.
     ErgoHub emails the user about the change."""
-    await _call(ctx, "PUT", f"/api/user/{username}/verify", json_body={"verified": approved, "reason": reason}, read_body=False)
+    # Encoded as one path segment, so a name such as "../project/7/approve" cannot reach another endpoint.
+    await _call(ctx, "PUT", f"/api/user/{quote(username, safe='')}/verify", json_body={"verified": approved, "reason": reason}, read_body=False)
     return {"username": username, "approved": approved}
 
 

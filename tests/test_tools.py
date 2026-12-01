@@ -262,3 +262,15 @@ async def test_shared_pool_never_replays_cookies_between_users():
     await server.list_notifications(ctx(sub="anna"))
     await server.list_notifications(ctx(sub="nikos"))
     assert "cookie" not in route.calls.last.request.headers
+
+
+@respx.mock
+async def test_set_user_approval_keeps_the_username_inside_its_path_segment():
+    put = respx.put(url__regex=rf"^{BASE}/api/.*").respond(200, json={})
+    await server.set_user_approval(ctx("ADMIN", "root"), "../project/7/approve?x=", "Checked", True)
+    await server.set_user_approval(ctx("ADMIN", "root"), "Μαρία Κ.", "Checked", True)
+    paths = [c.request.url.raw_path.decode() for c in put.calls]
+    assert paths == [
+        "/api/user/..%2Fproject%2F7%2Fapprove%3Fx%3D/verify",
+        "/api/user/%CE%9C%CE%B1%CF%81%CE%AF%CE%B1%20%CE%9A./verify",
+    ]
