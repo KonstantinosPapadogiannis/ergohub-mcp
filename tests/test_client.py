@@ -25,6 +25,35 @@ def test_decode_claims_reads_role_and_user():
     assert (ident.username, ident.role, ident.verified) == ("maria", "FREELANCER", True)
 
 
+def _raw_jwt(payload: str) -> str:
+    return "h." + base64.urlsafe_b64encode(payload.encode()).rstrip(b"=").decode() + ".sig"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "[1, 2]",  # not an object
+        '"sub"',
+        '{"sub": "maria", "exp": "soon"}',
+        '{"sub": "maria", "exp": null}',
+        '{"sub": "maria", "exp": 1e400}',  # infinity
+        '{"sub": "maria", "exp": 1.5e300}',  # beyond any date
+        '{"sub": 5, "exp": 1}',
+        '{"sub": "maria", "exp": 1, "role": ["ADMIN"]}',
+        '{"sub": "maria", "exp": 1, "isVerified": "false"}',
+        "[" * 100_000 + "]" * 100_000,  # deep enough to exhaust the parser's recursion
+    ],
+)
+def test_odd_claims_are_a_malformed_token_not_a_crash(payload):
+    with pytest.raises(ErgoHubError, match="malformed"):
+        decode_claims(_raw_jwt(payload))
+
+
+def test_claims_with_absent_optional_fields_still_decode():
+    ident = decode_claims(_raw_jwt('{"sub": "maria", "exp": 1700000000}'))
+    assert (ident.username, ident.role, ident.verified, ident.expires_at) == ("maria", "", False, 1700000000)
+
+
 def test_missing_credentials_is_a_clear_error():
     with pytest.raises(ErgoHubError, match="No ErgoHub credentials"):
         ErgoHubClient(BASE)

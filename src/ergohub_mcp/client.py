@@ -37,15 +37,29 @@ def decode_claims(token: str) -> Identity:
         payload = token.split(".")[1]
         payload += "=" * (-len(payload) % 4)
         claims = json.loads(base64.urlsafe_b64decode(payload))
-    except (IndexError, ValueError) as exc:
+    except (IndexError, ValueError, RecursionError) as exc:
         raise ErgoHubError("The ErgoHub token is malformed.") from exc
+    if not isinstance(claims, dict):
+        raise ErgoHubError("The ErgoHub token is malformed.")
+    username = claims.get("sub", "")
+    role = claims.get("role", "")
+    verified = claims.get("isVerified", False)
+    expires_at = claims.get("exp", 0)
+    # bool is an int in Python, so it is ruled out by name; a string "false" must not read as true.
+    if (
+        not isinstance(username, str)
+        or not isinstance(role, str)
+        or not isinstance(verified, bool)
+        or not isinstance(expires_at, int)
+        or isinstance(expires_at, bool)
+    ):
+        raise ErgoHubError("The ErgoHub token is malformed.")
     return Identity(
-        username=claims.get("sub", ""),
-        role=str(claims.get("role", "")).removeprefix("ROLE_"),
-        verified=bool(claims.get("isVerified", False)),
-        expires_at=int(claims.get("exp", 0)),
+        username=username,
+        role=role.removeprefix("ROLE_"),
+        verified=verified,
+        expires_at=expires_at,
     )
-
 
 _STATUS_HINTS = {
     400: "ErgoHub rejected the request (400). Check the arguments.",
