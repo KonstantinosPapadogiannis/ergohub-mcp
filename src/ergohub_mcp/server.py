@@ -40,9 +40,9 @@ ProjectStatus = Literal["PENDING", "APPROVED", "DENIED", "IN_PROGRESS", "COMPLET
 ReportStatus = Literal["PENDING", "IN_REVIEW", "RESOLVED", "DISMISSED"]
 Role = Literal["ADMIN", "CLIENT", "FREELANCER"]
 
-READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
-DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
+DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
 
 mcp = MCPServer(
     name="ergohub",
@@ -493,7 +493,7 @@ async def my_assistant_actions(
     """[ANY ROLE] List what the signed-in user did through the assistant (changes they confirmed or
     cancelled), newest first, with the outcome. created_at and decided_at are already in Greek time
     (Europe/Athens). Use it for questions like "what did I do yesterday"."""
-    query = {"limit": max(1, min(limit, 50))}
+    query: dict[str, int | str] = {"limit": max(1, min(limit, 50))}
     if since:
         try:
             datetime.fromisoformat(since.replace("Z", "+00:00"))
