@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import os
-
 import logging
+import os
 
 from mcp.server.transport_security import TransportSecuritySettings
 

@@ -16,7 +16,7 @@ SNAPSHOT = Path(__file__).parent / "snapshots" / "surface.json"
 async def _current() -> dict[str, dict[str, dict]]:
     tools = await server.mcp.list_tools()
     prompts = await server.mcp.list_prompts()
-    dump = lambda x: x.model_dump(mode="json", exclude_none=True)  # noqa: E731
+    dump = lambda x: x.model_dump(mode="json", exclude_none=True)
     return {
         "tools": {t.name: dump(t) for t in tools},
         "prompts": {p.name: dump(p) for p in prompts},
