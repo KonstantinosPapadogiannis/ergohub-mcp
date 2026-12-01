@@ -27,8 +27,15 @@ def _greek_time(instant: str | None) -> str | None:
     return parsed.astimezone(GREECE).isoformat(timespec="seconds")
 
 
+def _names(src: dict[str, Any], **fields: str) -> dict[str, Any]:
+    """Like _pick, for people's display names: left out when the API does not send them."""
+    return {out: src[key] for out, key in fields.items() if src.get(key)}
+
+
 def user(u: dict[str, Any]) -> dict[str, Any]:
-    return _pick(u, id="id", username="username", email="email", role="role", verified="verified")
+    return _pick(u, id="id", username="username", email="email", role="role", verified="verified") | _names(
+        u, display_name="displayName"
+    )
 
 
 def project(p: dict[str, Any]) -> dict[str, Any]:
@@ -49,7 +56,7 @@ def project(p: dict[str, Any]) -> dict[str, Any]:
         "freelancer": p.get("freelancerUsername")
         or (freelancer.get("username") if isinstance(freelancer, dict) else None),
         "posted_at": _greek_time(p.get("posted_at")) or p.get("created_at") or p.get("createdAt"),
-    }
+    } | _names(p, client_name="clientName", freelancer_name="freelancerName")
 
 
 def application(a: dict[str, Any]) -> dict[str, Any]:
@@ -61,7 +68,9 @@ def application(a: dict[str, Any]) -> dict[str, Any]:
         freelancer="freelancer",
         status="applicationStatus",
         cover_letter="cover_letter",
-    ) | {"applied_at": _greek_time(a.get("created_at")), "has_cv": bool(a.get("cvFilePath"))}
+    ) | {"applied_at": _greek_time(a.get("created_at")), "has_cv": bool(a.get("cvFilePath"))} | _names(
+        a, freelancer_name="freelancerName"
+    )
 
 
 def notification(n: dict[str, Any]) -> dict[str, Any]:
@@ -78,11 +87,11 @@ def report(r: dict[str, Any]) -> dict[str, Any]:
         status="status",
         created_at="createdAt",
         admin_response="adminResponse",
-    )
+    ) | _names(r, reporter_name="reporterName")
 
 
 def message(m: dict[str, Any]) -> dict[str, Any]:
-    return _pick(m, id="id", sender="sender", content="content", at="timestamp")
+    return _pick(m, id="id", sender="sender", content="content", at="timestamp") | _names(m, sender_name="senderName")
 
 
 def conversation(c: dict[str, Any]) -> dict[str, Any]:
@@ -96,7 +105,7 @@ def conversation(c: dict[str, Any]) -> dict[str, Any]:
         last_message_at="lastMessageAt",
         can_send="canSend",
         read_only_reason="sendBlock",
-    )
+    ) | _names(c, counterpart_name="counterpartName")
 
 
 def review(r: dict[str, Any]) -> dict[str, Any]:
@@ -110,7 +119,7 @@ def review(r: dict[str, Any]) -> dict[str, Any]:
         rating="rating",
         comment="comment",
         created_at="createdAt",
-    )
+    ) | _names(r, author_name="authorName", target_name="targetName")
 
 
 def public_review(r: dict[str, Any]) -> dict[str, Any]:
