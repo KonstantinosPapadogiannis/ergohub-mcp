@@ -226,3 +226,19 @@ async def test_search_knowledge_unavailable_is_a_tool_error():
     respx.post(f"{BASE}/api/knowledge/search").respond(503, json={"code": "KNOWLEDGE_UNAVAILABLE"})
     with pytest.raises(Exception, match="503|unavailable|KNOWLEDGE"):
         await server.search_knowledge(ctx(), "how do I apply?")
+
+
+@respx.mock
+async def test_whoami_rejects_a_token_the_backend_refuses():
+    respx.get(f"{BASE}/api/session").respond(401)
+    with pytest.raises(Exception, match="401"):
+        await server.whoami(ctx("ADMIN", "victim"))
+
+
+@respx.mock
+async def test_whoami_answers_only_after_the_backend_accepted_the_token():
+    route = respx.get(f"{BASE}/api/session").respond(200, json={"idleTimeoutSeconds": 1800, "expiresInSeconds": 1700})
+    me = await server.whoami(ctx("FREELANCER", "nikos"))
+    assert route.called
+    assert (me["username"], me["role"]) == ("nikos", "FREELANCER")
+

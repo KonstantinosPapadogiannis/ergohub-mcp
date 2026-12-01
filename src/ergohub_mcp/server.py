@@ -110,7 +110,11 @@ async def _me(ctx: Context) -> str:
 async def whoami(ctx: Context) -> dict[str, Any]:
     """[ANY ROLE] Show the signed-in ErgoHub user: username, role, approval state and token expiry."""
     try:
-        ident = await _client(ctx).identity()
+        client = _client(ctx)
+        # The backend checks the signature, the session and the account state. Only after it
+        # accepts the token can the claims be reported as who the caller is.
+        await client.request("GET", "/api/session", read_body=False)
+        ident = await client.identity()
     except ErgoHubError as exc:
         raise ToolError(str(exc)) from exc
     return {

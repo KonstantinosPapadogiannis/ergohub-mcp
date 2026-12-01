@@ -30,8 +30,8 @@ class Identity:
 def decode_claims(token: str) -> Identity:
     """Read the JWT payload without verifying it.
 
-    The backend verifies the signature on every call; here we only need the
-    username and role to build URLs and to answer `whoami`.
+    The result is a claim, not proof: use it to build URLs for calls that the
+    backend verifies, and report it to a caller only after such a call succeeded.
     """
     try:
         payload = token.split(".")[1]
