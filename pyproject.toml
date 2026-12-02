@@ -26,10 +26,7 @@ asyncio_mode = "auto"
 
 [tool.ruff]
 target-version = "py310"
-line-length = 160  # the width the code is written to; E501 is off, so this only steers import sorting
-
-[tool.ruff.lint.isort]
-split-on-trailing-comma = false
+line-length = 120  # the width ruff format wraps to, the same as Prettier and Palantir in the other code
 
 [tool.mypy]
 python_version = "3.10"
