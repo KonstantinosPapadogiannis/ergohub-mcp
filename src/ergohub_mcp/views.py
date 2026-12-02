@@ -60,16 +60,18 @@ def project(p: dict[str, Any]) -> dict[str, Any]:
 
 
 def application(a: dict[str, Any]) -> dict[str, Any]:
-    return _pick(
-        a,
-        id="id",
-        project_id="project_id",
-        project_title="projectTitle",
-        freelancer="freelancer",
-        status="applicationStatus",
-        cover_letter="cover_letter",
-    ) | {"applied_at": _greek_time(a.get("created_at")), "has_cv": bool(a.get("cvFilePath"))} | _names(
-        a, freelancer_name="freelancerName"
+    return (
+        _pick(
+            a,
+            id="id",
+            project_id="project_id",
+            project_title="projectTitle",
+            freelancer="freelancer",
+            status="applicationStatus",
+            cover_letter="cover_letter",
+        )
+        | {"applied_at": _greek_time(a.get("created_at")), "has_cv": bool(a.get("cvFilePath"))}
+        | _names(a, freelancer_name="freelancerName")
     )
 
 
@@ -127,7 +129,11 @@ def public_review(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
-    return {k: f.get(k) for k in ("username", "displayName", "title", "city", "hourlyRate", "averageRating", "reviewCount", "skills") if k in f}
+    return {
+        k: f.get(k)
+        for k in ("username", "displayName", "title", "city", "hourlyRate", "averageRating", "reviewCount", "skills")
+        if k in f
+    }
 
 
 def knowledge_result(r: dict[str, Any]) -> dict[str, Any]:

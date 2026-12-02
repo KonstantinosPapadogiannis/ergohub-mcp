@@ -4,6 +4,7 @@ Regenerate the frozen part only on purpose:
     .venv/bin/python -m tests.test_surface_snapshot
 New tools or prompts go in surface.json["additions"], never in "frozen".
 """
+
 import asyncio
 import json
 from pathlib import Path
@@ -49,7 +50,7 @@ async def test_no_unlisted_additions():
 
 if __name__ == "__main__":
     SNAPSHOT.write_text(
-        json.dumps({"frozen": asyncio.run(_current()), "additions": []},
-                   indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        json.dumps({"frozen": asyncio.run(_current()), "additions": []}, indent=2, sort_keys=True, ensure_ascii=False)
+        + "\n",
         encoding="utf-8",
     )

@@ -61,10 +61,13 @@ def main() -> None:
         # MCP_STATELESS=1 drops sessions so several replicas can share the load.
         mcp.run(
             "streamable-http",
-            host=args.host, port=args.port, streamable_http_path=args.path,
+            host=args.host,
+            port=args.port,
+            streamable_http_path=args.path,
             # plain JSON replies: no tool streams progress, and SSE through proxies
             # and tunnels is where remote clients most often stall
-            stateless_http=os.environ.get("MCP_STATELESS", "0") == "1", json_response=True,
+            stateless_http=os.environ.get("MCP_STATELESS", "0") == "1",
+            json_response=True,
             transport_security=security,
         )
     else:

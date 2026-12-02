@@ -54,6 +54,7 @@ mcp = MCPServer(
 
 # --- session handling ------------------------------------------------------
 
+
 def _base_url() -> str:
     return os.environ.get("ERGOHUB_API_URL", "http://localhost:3010")
 
@@ -104,6 +105,7 @@ async def _me(ctx: Context) -> str:
 
 
 # --- everyone --------------------------------------------------------------
+
 
 @mcp.tool(annotations=READ)
 async def whoami(ctx: Context) -> dict[str, Any]:
@@ -177,7 +179,10 @@ async def search_freelancers(
 @mcp.tool(annotations=READ)
 async def search_knowledge(
     ctx: Context,
-    query: Annotated[str, Field(min_length=1, max_length=500, description="The question, in the user's own words (Greek or English).")],
+    query: Annotated[
+        str,
+        Field(min_length=1, max_length=500, description="The question, in the user's own words (Greek or English)."),
+    ],
 ) -> dict[str, Any]:
     """[ANY ROLE] Search ErgoHub's own texts: policies, help pages and what the platform can do.
     Use it for questions about rules and how things work. Returns only passages the signed-in user's
@@ -191,6 +196,7 @@ async def search_knowledge(
 
 
 # --- admin -----------------------------------------------------------------
+
 
 @mcp.tool(annotations=READ)
 async def admin_overview(ctx: Context) -> dict[str, Any]:
@@ -230,13 +236,26 @@ async def list_users(
 async def set_user_approval(
     ctx: Context,
     username: Annotated[str, Field(description="Exact ErgoHub username.")],
-    reason: Annotated[str, Field(min_length=1, max_length=1000, description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.")],
+    reason: Annotated[
+        str,
+        Field(
+            min_length=1,
+            max_length=1000,
+            description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.",
+        ),
+    ],
     approved: Annotated[bool, Field(description="true approves the account, false revokes approval.")] = True,
 ) -> dict[str, Any]:
     """[ADMIN] Approve (or revoke) a user account. New accounts cannot log in until approved.
     ErgoHub emails the user about the change."""
     # Encoded as one path segment, so a name such as "../project/7/approve" cannot reach another endpoint.
-    await _call(ctx, "PUT", f"/api/user/{quote(username, safe='')}/verify", json_body={"verified": approved, "reason": reason}, read_body=False)
+    await _call(
+        ctx,
+        "PUT",
+        f"/api/user/{quote(username, safe='')}/verify",
+        json_body={"verified": approved, "reason": reason},
+        read_body=False,
+    )
     return {"username": username, "approved": approved}
 
 
@@ -254,8 +273,17 @@ async def list_all_projects(
 async def review_project(
     ctx: Context,
     project_id: Annotated[int, Field(description="Project id.")],
-    decision: Annotated[Literal["approve", "deny"], Field(description="approve publishes it to freelancers; deny rejects it.")],
-    reason: Annotated[str, Field(min_length=1, max_length=1000, description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.")],
+    decision: Annotated[
+        Literal["approve", "deny"], Field(description="approve publishes it to freelancers; deny rejects it.")
+    ],
+    reason: Annotated[
+        str,
+        Field(
+            min_length=1,
+            max_length=1000,
+            description="Why, in one sentence. ErgoHub requires it and keeps it in the audit log.",
+        ),
+    ],
 ) -> dict[str, Any]:
     """[ADMIN] Approve or deny a PENDING project. Only approved projects are visible to freelancers."""
     await _call(ctx, "PUT", f"/api/project/{project_id}/{decision}", json_body={"reason": reason}, read_body=False)
@@ -281,7 +309,9 @@ async def update_report(
 ) -> str:
     """[ADMIN] Change a report's status and reply to the reporter, who gets a notification."""
     await _call(
-        ctx, "PUT", f"/api/report/{report_id}",
+        ctx,
+        "PUT",
+        f"/api/report/{report_id}",
         json_body={"status": status, "adminResponse": admin_response},
         read_body=False,
     )
@@ -289,6 +319,7 @@ async def update_report(
 
 
 # --- client ----------------------------------------------------------------
+
 
 @mcp.tool(annotations=READ)
 async def my_projects(ctx: Context) -> list[dict[str, Any]]:
@@ -308,7 +339,9 @@ async def post_project(
     if deadline <= date.today():
         raise ToolError("The deadline must be in the future.")
     p = await _call(
-        ctx, "POST", "/api/project/post",
+        ctx,
+        "POST",
+        "/api/project/post",
         json_body={
             "title": title,
             "description": description,
@@ -350,6 +383,7 @@ async def decide_application(
 
 # --- freelancer ------------------------------------------------------------
 
+
 @mcp.tool(annotations=READ)
 async def find_open_projects(
     ctx: Context,
@@ -375,7 +409,9 @@ async def apply_to_project(
     """[FREELANCER] Apply to an open project with a cover letter (no CV attachment).
     The client is notified."""
     a = await _call(
-        ctx, "POST", f"/api/projects/{project_id}/applications",
+        ctx,
+        "POST",
+        f"/api/projects/{project_id}/applications",
         json_body={"coverLetter": cover_letter},
     )
     return views.application(a)
@@ -407,8 +443,10 @@ async def complete_project(
 
 ChatFreelancer = Annotated[
     str | None,
-    Field(description="Freelancer username of the conversation, e.g. an applicant. "
-                      "Omit for the assigned freelancer; a freelancer never needs it."),
+    Field(
+        description="Freelancer username of the conversation, e.g. an applicant. "
+        "Omit for the assigned freelancer; a freelancer never needs it."
+    ),
 ]
 
 
@@ -439,8 +477,11 @@ async def send_project_message(
     the client can start it, with an applicant who is waiting; the applicant may then reply. The other
     party is notified."""
     m = await _call(
-        ctx, "POST", f"/api/chat/{project_id}/send",
-        json_body={"content": content}, params=_thread(freelancer),
+        ctx,
+        "POST",
+        f"/api/chat/{project_id}/send",
+        json_body={"content": content},
+        params=_thread(freelancer),
     )
     return views.message(m)
 
@@ -454,6 +495,7 @@ async def list_conversations(ctx: Context) -> list[dict[str, Any]]:
 
 # --- reviews ---------------------------------------------------------------
 
+
 @mcp.tool(annotations=WRITE)
 async def review_counterpart(
     ctx: Context,
@@ -464,7 +506,9 @@ async def review_counterpart(
     """[CLIENT, FREELANCER] Review the other participant of a COMPLETED project, once per project.
     The reviewed user is notified."""
     r = await _call(
-        ctx, "POST", f"/api/projects/{project_id}/reviews",
+        ctx,
+        "POST",
+        f"/api/projects/{project_id}/reviews",
         json_body={"rating": rating, "comment": comment},
     )
     return views.review(r)
@@ -487,7 +531,10 @@ async def my_reviews(ctx: Context) -> list[dict[str, Any]]:
 @mcp.tool(annotations=READ)
 async def my_assistant_actions(
     ctx: Context,
-    since: Annotated[str | None, Field(description="Only actions created at or after this ISO-8601 instant, e.g. 2026-11-25T00:00:00Z.")] = None,
+    since: Annotated[
+        str | None,
+        Field(description="Only actions created at or after this ISO-8601 instant, e.g. 2026-11-25T00:00:00Z."),
+    ] = None,
     limit: Annotated[int, Field(ge=1, le=50, description="How many actions to return (1-50).")] = 20,
 ) -> list[dict[str, Any]]:
     """[ANY ROLE] List what the signed-in user did through the assistant (changes they confirmed or
@@ -505,6 +552,7 @@ async def my_assistant_actions(
 
 
 # --- prompts ---------------------------------------------------------------
+
 
 @mcp.prompt(title="Admin daily review")
 def admin_daily_review() -> str:

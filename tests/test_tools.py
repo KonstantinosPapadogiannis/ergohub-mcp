@@ -1,4 +1,5 @@
 """Tool-level tests: each tool must call the current backend path and shape its output."""
+
 import gc
 import weakref
 from types import SimpleNamespace
@@ -23,10 +24,20 @@ def ctx(role="CLIENT", sub="anna"):
 
 @respx.mock
 async def test_get_project_uses_secure_detail_endpoint():
-    route = respx.get(f"{BASE}/api/project/id/7").respond(200, json={
-        "id": 7, "title": "Site", "description": "d", "budget": 100.0, "deadline": "2030-01-01",
-        "clientUsername": "anna", "freelancerUsername": "nikos", "projectStatus": "IN_PROGRESS",
-        "createdAt": "2026-01-01T10:00:00"})
+    route = respx.get(f"{BASE}/api/project/id/7").respond(
+        200,
+        json={
+            "id": 7,
+            "title": "Site",
+            "description": "d",
+            "budget": 100.0,
+            "deadline": "2030-01-01",
+            "clientUsername": "anna",
+            "freelancerUsername": "nikos",
+            "projectStatus": "IN_PROGRESS",
+            "createdAt": "2026-01-01T10:00:00",
+        },
+    )
     p = await server.get_project(ctx(), 7)
     assert route.called
     assert (p["client"], p["freelancer"], p["status"]) == ("anna", "nikos", "IN_PROGRESS")
@@ -41,9 +52,20 @@ async def test_get_project_forbidden_is_a_tool_error():
 
 @respx.mock
 async def test_my_applications_uses_me_path():
-    route = respx.get(f"{BASE}/api/me/applications").respond(200, json=[
-        {"id": 1, "project_id": 7, "projectTitle": "Site", "freelancer": "nikos",
-         "applicationStatus": "WAITING", "cover_letter": "x", "created_at": "2026-11-26T22:30:00Z"}])
+    route = respx.get(f"{BASE}/api/me/applications").respond(
+        200,
+        json=[
+            {
+                "id": 1,
+                "project_id": 7,
+                "projectTitle": "Site",
+                "freelancer": "nikos",
+                "applicationStatus": "WAITING",
+                "cover_letter": "x",
+                "created_at": "2026-11-26T22:30:00Z",
+            }
+        ],
+    )
     out = await server.my_applications(ctx("FREELANCER", "nikos"))
     assert route.called and out[0]["status"] == "WAITING"
     assert out[0]["applied_at"] == "2026-11-27T00:30:00+02:00"
@@ -51,31 +73,56 @@ async def test_my_applications_uses_me_path():
 
 @respx.mock
 async def test_applications_to_my_projects_filters():
-    respx.get(f"{BASE}/api/me/project-applications").respond(200, json=[
-        {"id": 1, "project_id": 7, "applicationStatus": "WAITING"},
-        {"id": 2, "project_id": 8, "applicationStatus": "WAITING"}])
+    respx.get(f"{BASE}/api/me/project-applications").respond(
+        200,
+        json=[
+            {"id": 1, "project_id": 7, "applicationStatus": "WAITING"},
+            {"id": 2, "project_id": 8, "applicationStatus": "WAITING"},
+        ],
+    )
     out = await server.applications_to_my_projects(ctx(), project_id=8)
     assert [a["id"] for a in out] == [2]
 
 
 @respx.mock
 async def test_apply_posts_json_cover_letter():
-    route = respx.post(f"{BASE}/api/projects/7/applications").respond(201, json={
-        "id": 3, "project_id": 7, "applicationStatus": "WAITING"})
+    route = respx.post(f"{BASE}/api/projects/7/applications").respond(
+        201, json={"id": 3, "project_id": 7, "applicationStatus": "WAITING"}
+    )
     await server.apply_to_project(ctx("FREELANCER", "nikos"), 7, "I fit this project very well.")
     assert route.calls.last.request.read() == b'{"coverLetter":"I fit this project very well."}'
 
 
 @respx.mock
 async def test_list_conversations():
-    respx.get(f"{BASE}/api/conversations").respond(200, json=[
-        {"projectId": 7, "projectTitle": "Site", "counterpartUsername": "nikos",
-         "freelancerUsername": "nikos", "canSend": False, "sendBlock": "APPLICATION_REJECTED",
-         "lastMessage": "hi", "lastMessageAt": "t"}])
+    respx.get(f"{BASE}/api/conversations").respond(
+        200,
+        json=[
+            {
+                "projectId": 7,
+                "projectTitle": "Site",
+                "counterpartUsername": "nikos",
+                "freelancerUsername": "nikos",
+                "canSend": False,
+                "sendBlock": "APPLICATION_REJECTED",
+                "lastMessage": "hi",
+                "lastMessageAt": "t",
+            }
+        ],
+    )
     out = await server.list_conversations(ctx())
-    assert out == [{"project_id": 7, "project_title": "Site", "freelancer": "nikos", "counterpart": "nikos",
-                    "last_message": "hi", "last_message_at": "t", "can_send": False,
-                    "read_only_reason": "APPLICATION_REJECTED"}]
+    assert out == [
+        {
+            "project_id": 7,
+            "project_title": "Site",
+            "freelancer": "nikos",
+            "counterpart": "nikos",
+            "last_message": "hi",
+            "last_message_at": "t",
+            "can_send": False,
+            "read_only_reason": "APPLICATION_REJECTED",
+        }
+    ]
 
 
 @respx.mock
@@ -95,9 +142,17 @@ async def test_chat_tools_name_the_conversation_only_when_asked():
 
 @respx.mock
 async def test_review_counterpart_posts_rating():
-    route = respx.post(f"{BASE}/api/projects/7/reviews").respond(201, json={
-        "id": 1, "projectId": 7, "authorUsername": "anna", "targetUsername": "nikos",
-        "rating": 5, "comment": "great"})
+    route = respx.post(f"{BASE}/api/projects/7/reviews").respond(
+        201,
+        json={
+            "id": 1,
+            "projectId": 7,
+            "authorUsername": "anna",
+            "targetUsername": "nikos",
+            "rating": 5,
+            "comment": "great",
+        },
+    )
     out = await server.review_counterpart(ctx(), 7, 5, "great")
     assert route.called and out["target"] == "nikos" and out["rating"] == 5
 
@@ -112,20 +167,39 @@ async def test_project_reviews_and_my_reviews():
 
 @respx.mock
 async def test_search_freelancers_public_directory():
-    route = respx.get(url__regex=rf"{BASE}/api/public/freelancers.*").respond(200, json={
-        "items": [{"username": "nikos", "displayName": "Nikos", "averageRating": 4.5,
-                     "reviewCount": 2, "email": "leak@x.gr"}]})
+    route = respx.get(url__regex=rf"{BASE}/api/public/freelancers.*").respond(
+        200,
+        json={
+            "items": [
+                {
+                    "username": "nikos",
+                    "displayName": "Nikos",
+                    "averageRating": 4.5,
+                    "reviewCount": 2,
+                    "email": "leak@x.gr",
+                }
+            ]
+        },
+    )
     out = await server.search_freelancers(ctx(), q="react", city="Athens")
     assert "q=react" in str(route.calls.last.request.url)
     assert out[0]["username"] == "nikos" and "email" not in out[0]
 
 
 ACTION = {
-    "id": "a1", "conversationId": "c1", "messageSeq": 2, "tool": "post_project",
-    "title": "Δημοσίευση project", "params": {"title": "Site", "description": "x" * 500, "budget": 100},
-    "display": {"secret": "ui"}, "status": "CONFIRMED", "createdAt": "2026-11-26T10:00:00Z",
-    "expiresAt": "2026-11-26T10:30:00Z", "decidedAt": "2026-11-26T10:01:00Z",
-    "resultSummary": "Created project 9", "resultEntities": [{"type": "project", "id": 9}],
+    "id": "a1",
+    "conversationId": "c1",
+    "messageSeq": 2,
+    "tool": "post_project",
+    "title": "Δημοσίευση project",
+    "params": {"title": "Site", "description": "x" * 500, "budget": 100},
+    "display": {"secret": "ui"},
+    "status": "CONFIRMED",
+    "createdAt": "2026-11-26T10:00:00Z",
+    "expiresAt": "2026-11-26T10:30:00Z",
+    "decidedAt": "2026-11-26T10:01:00Z",
+    "resultSummary": "Created project 9",
+    "resultEntities": [{"type": "project", "id": 9}],
 }
 
 
@@ -143,14 +217,16 @@ async def test_my_assistant_actions_calls_backend_with_since():
 
 
 @respx.mock
-@pytest.mark.parametrize("utc, greek", [
-    ("2026-11-26T10:00:00Z", "2026-11-26T12:00:00+02:00"),  # winter time
-    ("2026-07-15T22:30:05.123456Z", "2026-07-16T01:30:05+03:00"),  # summer time, next day
-    (None, None),  # still pending
-])
+@pytest.mark.parametrize(
+    "utc, greek",
+    [
+        ("2026-11-26T10:00:00Z", "2026-11-26T12:00:00+02:00"),  # winter time
+        ("2026-07-15T22:30:05.123456Z", "2026-07-16T01:30:05+03:00"),  # summer time, next day
+        (None, None),  # still pending
+    ],
+)
 async def test_assistant_action_times_are_greek_time(utc, greek):
-    respx.get(f"{BASE}/api/assistant/actions").respond(
-        200, json=[ACTION | {"createdAt": utc, "decidedAt": utc}])
+    respx.get(f"{BASE}/api/assistant/actions").respond(200, json=[ACTION | {"createdAt": utc, "decidedAt": utc}])
     row = (await server.my_assistant_actions(ctx()))[0]
     assert (row["created_at"], row["decided_at"]) == (greek, greek)
 
@@ -173,9 +249,19 @@ async def test_bad_since_is_a_tool_error():
 @respx.mock
 async def test_review_project_sends_the_required_reason():
     put = respx.put(f"{BASE}/api/project/7/approve").respond(200, json={})
-    respx.get(f"{BASE}/api/project/id/7").respond(200, json={
-        "id": 7, "title": "Site", "description": "d", "budget": 100.0, "deadline": "2030-01-01",
-        "clientUsername": "anna", "projectStatus": "OPEN", "createdAt": "2026-01-01T10:00:00"})
+    respx.get(f"{BASE}/api/project/id/7").respond(
+        200,
+        json={
+            "id": 7,
+            "title": "Site",
+            "description": "d",
+            "budget": 100.0,
+            "deadline": "2030-01-01",
+            "clientUsername": "anna",
+            "projectStatus": "OPEN",
+            "createdAt": "2026-01-01T10:00:00",
+        },
+    )
     await server.review_project(ctx("ADMIN", "root"), 7, "approve", "Looks fine")
     assert put.calls.last.request.read() == b'{"reason":"Looks fine"}'
 
@@ -195,26 +281,43 @@ def test_project_posted_at_is_in_greek_time():
 
 @respx.mock
 async def test_my_projects_shows_why_a_project_was_denied():
-    respx.get(f"{BASE}/api/project/my-projects").respond(200, json=[
-        {"id": 7, "title": "Site", "projectStatus": "DENIED", "statusReason": "Too vague"}])
+    respx.get(f"{BASE}/api/project/my-projects").respond(
+        200, json=[{"id": 7, "title": "Site", "projectStatus": "DENIED", "statusReason": "Too vague"}]
+    )
     out = await server.my_projects(ctx())
     assert out[0]["status_reason"] == "Too vague"
 
 
 @respx.mock
 async def test_conflict_tells_why():
-    respx.post(f"{BASE}/api/projects/7/applications").respond(409, json={
-        "status": 409, "code": "APPLICATION_DUPLICATE", "detail": "You have already applied to this project"})
+    respx.post(f"{BASE}/api/projects/7/applications").respond(
+        409, json={"status": 409, "code": "APPLICATION_DUPLICATE", "detail": "You have already applied to this project"}
+    )
     with pytest.raises(Exception, match=r"409.*APPLICATION_DUPLICATE: You have already applied"):
         await server.apply_to_project(ctx("FREELANCER", "nikos"), 7, "I fit this project very well.")
 
 
 @respx.mock
 async def test_search_knowledge_posts_only_the_query():
-    route = respx.post(f"{BASE}/api/knowledge/search").respond(200, json={
-        "outcome": "ok", "asOf": "2026-12-01", "results": [
-            {"kind": "policy", "slug": "reviews", "version": 1, "clauseId": "REV-1.1",
-             "title": "Reviews", "text": "...", "url": None, "score": 0.71}]})
+    route = respx.post(f"{BASE}/api/knowledge/search").respond(
+        200,
+        json={
+            "outcome": "ok",
+            "asOf": "2026-12-01",
+            "results": [
+                {
+                    "kind": "policy",
+                    "slug": "reviews",
+                    "version": 1,
+                    "clauseId": "REV-1.1",
+                    "title": "Reviews",
+                    "text": "...",
+                    "url": None,
+                    "score": 0.71,
+                }
+            ],
+        },
+    )
     out = await server.search_knowledge(ctx("FREELANCER", "nikos"), "  how are reviews published?  ")
     assert route.calls.last.request.read() == b'{"query":"how are reviews published?"}'
     assert out["outcome"] == "ok" and out["as_of"] == "2026-12-01"
@@ -255,10 +358,12 @@ def test_bearer_token_sessions_share_one_connection_pool():
 
 @respx.mock
 async def test_shared_pool_never_replays_cookies_between_users():
-    route = respx.get(f"{BASE}/api/notifications").mock(side_effect=[
-        httpx.Response(200, json=[], headers={"set-cookie": "sid=anna; Path=/"}),
-        httpx.Response(200, json=[]),
-    ])
+    route = respx.get(f"{BASE}/api/notifications").mock(
+        side_effect=[
+            httpx.Response(200, json=[], headers={"set-cookie": "sid=anna; Path=/"}),
+            httpx.Response(200, json=[]),
+        ]
+    )
     await server.list_notifications(ctx(sub="anna"))
     await server.list_notifications(ctx(sub="nikos"))
     assert "cookie" not in route.calls.last.request.headers

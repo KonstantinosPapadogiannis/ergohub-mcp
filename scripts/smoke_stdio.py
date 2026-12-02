@@ -13,9 +13,7 @@ from mcp.client.stdio import stdio_client
 
 
 async def main(calls: list[str]) -> None:
-    params = StdioServerParameters(
-        command=sys.executable, args=["-m", "ergohub_mcp"], env=dict(os.environ)
-    )
+    params = StdioServerParameters(command=sys.executable, args=["-m", "ergohub_mcp"], env=dict(os.environ))
     async with stdio_client(params) as (read, write), ClientSession(read, write) as s:
         await s.initialize()
         for call in calls:

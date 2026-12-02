@@ -61,6 +61,7 @@ def decode_claims(token: str) -> Identity:
         expires_at=expires_at,
     )
 
+
 _STATUS_HINTS = {
     400: "ErgoHub rejected the request (400). Check the arguments.",
     401: "Not authenticated with ErgoHub (401). The token is missing or expired.",
@@ -131,8 +132,7 @@ class ErgoHubClient:
             raise ErgoHubError(f"Cannot reach ErgoHub: {exc}") from exc
         if r.status_code == 403:
             raise ErgoHubError(
-                "Login refused (403): wrong username/password, "
-                "or the account is still waiting for admin approval."
+                "Login refused (403): wrong username/password, or the account is still waiting for admin approval."
             )
         if r.status_code != 200:
             raise ErgoHubError(f"Login failed with HTTP {r.status_code}.")

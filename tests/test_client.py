@@ -104,7 +104,9 @@ async def test_entity_body_is_never_parsed_when_read_body_false():
 
 def test_project_view_drops_nested_user_and_password():
     entity = {
-        "id": 2, "title": "t", "projectStatus": "APPROVED",
+        "id": 2,
+        "title": "t",
+        "projectStatus": "APPROVED",
         "client": {"username": "c1", "password": "$2a$10$secret", "projects": []},
     }
     out = views.project(entity)
