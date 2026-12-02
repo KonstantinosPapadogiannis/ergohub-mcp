@@ -241,7 +241,10 @@ async def set_user_approval(
 ) -> dict[str, Any]:
     """[ADMIN] Approve (or revoke) a user account. New accounts cannot log in until approved.
     ErgoHub emails the user about the change."""
-    # Encoded as one path segment, so a name such as "../project/7/approve" cannot reach another endpoint.
+    # quote() turns "/", "?" and "#" into one path segment, but leaves dots alone, and a segment of only dots
+    # is resolved as a path step (".." would reach /api/verify). No account is named that, so refuse it.
+    if not username.strip("."):
+        raise ToolError("Username must not consist only of dots.")
     await _call(
         ctx,
         "PUT",

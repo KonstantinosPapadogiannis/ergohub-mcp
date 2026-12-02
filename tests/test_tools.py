@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 import respx
+from mcp.server.mcpserver.exceptions import ToolError
 
 from ergohub_mcp import server, views
 from tests.test_client import BASE, make_jwt
@@ -367,6 +368,15 @@ async def test_shared_pool_never_replays_cookies_between_users():
     await server.list_notifications(ctx(sub="anna"))
     await server.list_notifications(ctx(sub="nikos"))
     assert "cookie" not in route.calls.last.request.headers
+
+
+@pytest.mark.parametrize("username", [".", "..", "..."])
+@respx.mock
+async def test_set_user_approval_refuses_a_username_of_only_dots(username):
+    put = respx.put(url__regex=rf"^{BASE}/api/.*").respond(200, json={})
+    with pytest.raises(ToolError, match="only of dots"):
+        await server.set_user_approval(ctx("ADMIN", "root"), username, "Checked", True)
+    assert not put.called
 
 
 @respx.mock
