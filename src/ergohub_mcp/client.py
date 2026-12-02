@@ -156,7 +156,6 @@ class ErgoHubClient:
         path: str,
         *,
         json_body: Any = None,
-        text_body: str | None = None,
         params: dict[str, Any] | None = None,
         read_body: bool = True,
     ) -> Any:
@@ -169,10 +168,7 @@ class ErgoHubClient:
             kwargs: dict[str, Any] = {"headers": headers}
             if params:
                 kwargs["params"] = params
-            if text_body is not None:
-                headers["Content-Type"] = "text/plain"
-                kwargs["content"] = text_body.encode()
-            elif json_body is not None:
+            if json_body is not None:
                 kwargs["json"] = json_body
             try:
                 r = await self._http.request(method, self._base_url + path, **kwargs)
@@ -195,9 +191,3 @@ class ErgoHubClient:
 
     async def get(self, path: str) -> Any:
         return await self.request("GET", path)
-
-    async def put(self, path: str, json_body: Any = None) -> Any:
-        return await self.request("PUT", path, json_body=json_body)
-
-    async def post(self, path: str, json_body: Any = None, text_body: str | None = None) -> Any:
-        return await self.request("POST", path, json_body=json_body, text_body=text_body)

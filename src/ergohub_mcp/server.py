@@ -97,13 +97,6 @@ async def _call(ctx: Context, method: str, path: str, **kw: Any) -> Any:
         raise ToolError(str(exc)) from exc
 
 
-async def _me(ctx: Context) -> str:
-    try:
-        return (await _client(ctx).identity()).username
-    except ErgoHubError as exc:
-        raise ToolError(str(exc)) from exc
-
-
 # --- everyone --------------------------------------------------------------
 
 

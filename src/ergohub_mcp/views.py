@@ -124,10 +124,6 @@ def review(r: dict[str, Any]) -> dict[str, Any]:
     ) | _names(r, author_name="authorName", target_name="targetName")
 
 
-def public_review(r: dict[str, Any]) -> dict[str, Any]:
-    return _pick(r, author="authorName", rating="rating", comment="comment", created_at="createdAt")
-
-
 def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
     return {
         k: f.get(k)
