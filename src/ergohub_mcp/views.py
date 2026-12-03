@@ -93,7 +93,9 @@ def report(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def message(m: dict[str, Any]) -> dict[str, Any]:
-    return _pick(m, id="id", sender="sender", content="content", at="timestamp") | _names(m, sender_name="senderName")
+    view = _pick(m, id="id", sender="sender", content="content", at="timestamp") | _names(m, sender_name="senderName")
+    # Only the file's name: its content never reaches the model.
+    return view | ({"attachment_name": m["attachment"]["name"]} if m.get("attachment") else {})
 
 
 def conversation(c: dict[str, Any]) -> dict[str, Any]:
@@ -107,7 +109,7 @@ def conversation(c: dict[str, Any]) -> dict[str, Any]:
         last_message_at="lastMessageAt",
         can_send="canSend",
         read_only_reason="sendBlock",
-    ) | _names(c, counterpart_name="counterpartName")
+    ) | _names(c, counterpart_name="counterpartName", last_attachment_name="lastAttachmentName")
 
 
 def review(r: dict[str, Any]) -> dict[str, Any]:

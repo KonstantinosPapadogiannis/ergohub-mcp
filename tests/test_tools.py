@@ -389,3 +389,16 @@ async def test_set_user_approval_keeps_the_username_inside_its_path_segment():
         "/api/user/..%2Fproject%2F7%2Fapprove%3Fx%3D/verify",
         "/api/user/%CE%9C%CE%B1%CF%81%CE%AF%CE%B1%20%CE%9A./verify",
     ]
+
+
+@respx.mock
+async def test_chat_views_name_a_message_file():
+    file = {"name": "brief.pdf", "type": "application/pdf", "size": 10}
+    respx.get(f"{BASE}/api/chat/7/messages").respond(
+        200, json=[{"id": 1, "sender": "anna", "content": "", "attachment": file}]
+    )
+    respx.get(f"{BASE}/api/conversations").respond(
+        200, json=[{"projectId": 7, "lastMessage": "", "lastAttachmentName": "brief.pdf"}]
+    )
+    assert (await server.read_project_chat(ctx(), 7))[0]["attachment_name"] == "brief.pdf"
+    assert (await server.list_conversations(ctx()))[0]["last_attachment_name"] == "brief.pdf"
