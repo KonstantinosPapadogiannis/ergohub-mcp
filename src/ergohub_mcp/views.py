@@ -7,6 +7,8 @@ unless it passes through one of these functions.
 
 from __future__ import annotations
 
+import re
+
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -138,6 +140,45 @@ def knowledge_result(r: dict[str, Any]) -> dict[str, Any]:
     """One passage of ErgoHub's own texts. Only policy clauses have a section to cite by number."""
     section = {"section": r.get("clauseId")} if r.get("kind") == "policy" else {}
     return {"kind": r.get("kind"), **section, "title": r.get("title"), "text": r.get("text")}
+
+
+_CLAUSE = re.compile(r"^### (\S+) (.+?)\s*$", re.M)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def policy(p: dict[str, Any], clause_id: str | None = None) -> dict[str, Any] | None:
+    """One policy version with its body cut into clauses (``### ID title``); the text above the first
+    clause is a summary nothing can cite and is left out. None when ``clause_id`` is not in it."""
+    body = p.get("body") or ""
+    marks = list(_CLAUSE.finditer(body))
+    clauses = [
+        {
+            "id": m[1],
+            "title": m[2],
+            "text": _COMMENT.sub("", body[m.end() : marks[i + 1].start() if i + 1 < len(marks) else len(body)]).strip(),
+        }
+        for i, m in enumerate(marks)
+    ]
+    if clause_id is not None:
+        clauses = [c for c in clauses if c["id"].upper() == clause_id.strip().upper()]
+        if not clauses:
+            return None
+    notices = []
+    if p.get("upcoming"):
+        notices.append(f"This version takes effect on {p.get('effectiveFrom')}: it is not in force yet.")
+    if p.get("legalReview") != "reviewed":
+        notices.append("This text has not been reviewed by a lawyer yet.")
+    return {
+        "slug": p.get("slug"),
+        "version": p.get("version"),
+        "effective_from": p.get("effectiveFrom"),
+        "status_notice": " ".join(notices) or None,
+        "clauses": clauses,
+    }
+
+
+def clause_ids(p: dict[str, Any]) -> list[str]:
+    return [m[1] for m in _CLAUSE.finditer(p.get("body") or "")]
 
 
 def assistant_action(a: dict[str, Any]) -> dict[str, Any]:

@@ -41,7 +41,7 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 
 | Role | Tools |
 |---|---|
-| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `complete_project`, `my_assistant_actions` |
+| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `get_policy`, `complete_project`, `my_assistant_actions` |
 | Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
 | Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
 | Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects` |
@@ -55,13 +55,17 @@ Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
 ### Searching ErgoHub's texts
 
 `search_knowledge` is for questions about the rules and about how the platform works. It takes
-a question of up to 500 characters, in Greek or English, and returns:
+a question of up to 500 characters, in Greek or English, and an optional `as_of` date (`YYYY-MM-DD`, not in the future) to search the texts as they applied then. It returns:
 
 | Field | Meaning |
 |---|---|
 | `outcome` | `ok`, or `insufficient_evidence` when the texts do not answer the question |
 | `as_of` | The date for which the texts apply |
 | `results` | Matching passages: `kind` (`policy`, `help` or `capability`), `title`, `text` and, for a policy clause, its number in `section` |
+
+`get_policy(slug, clause_id?, as_of?)` reads the exact wording of a policy: `slug`, `version`,
+`effective_from`, a `status_notice` (not yet in force, or not yet reviewed by a lawyer) and the `clauses`
+(`id`, `title`, `text`), or the one clause asked for.
 
 The API returns only the passages that the caller's role may read. The tool needs an ErgoHub
 installation with

@@ -48,6 +48,12 @@ async def test_no_unlisted_additions():
         assert extra <= set(snap["additions"]), f"unlisted {kind}: {sorted(extra - set(snap['additions']))}"
 
 
+async def test_the_surface_is_the_28_frozen_tools_plus_exactly_the_listed_additions():
+    snap, current = _snapshot(), await _current()
+    assert set(current["tools"]) == set(snap["frozen"]["tools"]) | set(snap["additions"])
+    assert {"search_knowledge", "get_policy"} <= set(snap["additions"])
+
+
 if __name__ == "__main__":
     SNAPSHOT.write_text(
         json.dumps({"frozen": asyncio.run(_current()), "additions": []}, indent=2, sort_keys=True, ensure_ascii=False)

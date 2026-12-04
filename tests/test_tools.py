@@ -402,3 +402,94 @@ async def test_chat_views_name_a_message_file():
     )
     assert (await server.read_project_chat(ctx(), 7))[0]["attachment_name"] == "brief.pdf"
     assert (await server.list_conversations(ctx()))[0]["last_attachment_name"] == "brief.pdf"
+
+
+POLICY_BODY = (
+    "**Σύνοψη:** Μία αξιολόγηση ανά πλευρά.\n\n"
+    "### REV-1.1 Πότε γίνεται αξιολόγηση\n"
+    "<!-- tag: enforced; enforced-by: X.java#y -->\n"
+    "Αξιολόγηση υποβάλλεται μόνο για ολοκληρωμένο project.\n\n"
+    "### REV-1.2 Ποιος αξιολογεί\n"
+    "Αξιολογούν μόνο ο πελάτης και ο freelancer του project.\n"
+)
+
+
+def policy_json(**over):
+    return {
+        "slug": "reviews",
+        "title": "Αξιολογήσεις",
+        "version": 1,
+        "effectiveFrom": "2026-12-01",
+        "legalReview": "pending",
+        "changeSummary": "Πρώτη έκδοση.",
+        "body": POLICY_BODY,
+        "upcoming": False,
+    } | over
+
+
+@respx.mock
+async def test_get_policy_returns_all_clauses_without_markup():
+    route = respx.get(f"{BASE}/api/public/policies/reviews").respond(200, json=policy_json())
+    out = await server.get_policy(ctx(), "reviews")
+    assert "asOf" not in str(route.calls.last.request.url)
+    assert out["slug"] == "reviews" and out["version"] == 1 and out["effective_from"] == "2026-12-01"
+    assert "lawyer" in out["status_notice"]
+    assert out["clauses"] == [
+        {"id": "REV-1.1", "title": "Πότε γίνεται αξιολόγηση", "text": "Αξιολόγηση υποβάλλεται μόνο για ολοκληρωμένο project."},
+        {"id": "REV-1.2", "title": "Ποιος αξιολογεί", "text": "Αξιολογούν μόνο ο πελάτης και ο freelancer του project."},
+    ]
+
+
+@respx.mock
+async def test_get_policy_returns_one_clause():
+    respx.get(f"{BASE}/api/public/policies/reviews").respond(200, json=policy_json())
+    out = await server.get_policy(ctx(), "reviews", clause_id="rev-1.2")
+    assert [c["id"] for c in out["clauses"]] == ["REV-1.2"]
+
+
+@respx.mock
+async def test_get_policy_unknown_clause_names_the_clauses():
+    respx.get(f"{BASE}/api/public/policies/reviews").respond(200, json=policy_json())
+    with pytest.raises(ToolError, match=r"REV-9.*REV-1\.1, REV-1\.2"):
+        await server.get_policy(ctx(), "reviews", clause_id="REV-9")
+
+
+@respx.mock
+async def test_get_policy_at_date_uses_asOf():
+    route = respx.get(f"{BASE}/api/public/policies/reviews", params={"asOf": "2026-12-01"}).respond(
+        200, json=policy_json(upcoming=True)
+    )
+    out = await server.get_policy(ctx(), "reviews", as_of="2026-12-01")
+    assert route.called
+    assert "not in force" in out["status_notice"]
+
+
+@respx.mock
+async def test_get_policy_reviewed_and_in_force_has_no_notice():
+    respx.get(f"{BASE}/api/public/policies/reviews").respond(200, json=policy_json(legalReview="reviewed"))
+    assert (await server.get_policy(ctx(), "reviews"))["status_notice"] is None
+
+
+@respx.mock
+async def test_get_policy_unknown_slug_is_one_short_error():
+    respx.get(f"{BASE}/api/public/policies/nope").respond(404, json={"code": "NOT_FOUND"})
+    with pytest.raises(ToolError) as e:
+        await server.get_policy(ctx(), "nope")
+    assert "\n" not in str(e.value) and len(str(e.value)) < 200
+
+
+async def test_get_policy_rejects_a_slug_that_is_a_path_and_a_bad_date():
+    with pytest.raises(ToolError, match="slug"):
+        await server.get_policy(ctx(), "../admin")
+    with pytest.raises(ToolError, match="as_of"):
+        await server.get_policy(ctx(), "reviews", as_of="01/12/2026")
+
+
+@respx.mock
+async def test_search_knowledge_passes_as_of():
+    route = respx.post(f"{BASE}/api/knowledge/search").respond(200, json={"outcome": "ok", "asOf": "2026-11-30", "results": []})
+    out = await server.search_knowledge(ctx(), "reviews?", as_of="2026-11-30")
+    assert route.calls.last.request.read() == b'{"query":"reviews?","asOf":"2026-11-30"}'
+    assert out["as_of"] == "2026-11-30"
+    with pytest.raises(ToolError, match="as_of"):
+        await server.search_knowledge(ctx(), "reviews?", as_of="yesterday")

@@ -7,6 +7,7 @@ backend's own role checks (@PreAuthorize) still decide what is allowed.
 from __future__ import annotations
 
 import os
+import re
 from datetime import date, datetime
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Annotated, Any, Literal
@@ -176,16 +177,54 @@ async def search_knowledge(
         str,
         Field(min_length=1, max_length=500, description="The question, in the user's own words (Greek or English)."),
     ],
+    as_of: Annotated[
+        str | None,
+        Field(description="Optional date YYYY-MM-DD: search the texts as they applied then. Default: today."),
+    ] = None,
 ) -> dict[str, Any]:
     """[ANY ROLE] Search ErgoHub's own texts: policies, help pages and what the platform can do.
     Use it for questions about rules and how things work. Returns only passages the signed-in user's
     role may see; outcome "insufficient_evidence" means the texts do not answer the question."""
-    answer = await _call(ctx, "POST", "/api/knowledge/search", json_body={"query": query.strip()}) or {}
+    body: dict[str, str] = {"query": query.strip()}
+    if as_of is not None:
+        body["asOf"] = _iso_date(as_of)
+    answer = await _call(ctx, "POST", "/api/knowledge/search", json_body=body) or {}
     return {
         "outcome": answer.get("outcome"),
         "as_of": answer.get("asOf"),
         "results": [views.knowledge_result(r) for r in answer.get("results", [])],
     }
+
+
+@mcp.tool(annotations=READ)
+async def get_policy(
+    ctx: Context,
+    slug: Annotated[str, Field(pattern=r"^[a-z0-9-]+$", max_length=80, description="Policy slug, e.g. the part of a cited reference before the slash.")],
+    clause_id: Annotated[str | None, Field(max_length=40, description="One clause, e.g. REV-1.1. Default: all clauses.")] = None,
+    as_of: Annotated[
+        str | None,
+        Field(description="Optional date YYYY-MM-DD: the version in force then. Default: today."),
+    ] = None,
+) -> dict[str, Any]:
+    """[ANY ROLE] Read the exact wording of a policy: every clause, or one by its id. Use it to quote
+    a rule that search_knowledge pointed to. The backend decides which policies the role may read."""
+    if not re.fullmatch(r"[a-z0-9-]{1,80}", slug):
+        raise ToolError("slug must be lowercase letters, digits and hyphens.")
+    query = f"?{urlencode({'asOf': _iso_date(as_of)})}" if as_of is not None else ""
+    found = await _call(ctx, "GET", f"/api/public/policies/{slug}{query}")
+    if not isinstance(found, dict):
+        raise ToolError(f"Policy '{slug}' not found.")
+    result = views.policy(found, clause_id)
+    if result is None:
+        raise ToolError(f"Policy '{slug}' has no clause '{clause_id}'. Clauses: {', '.join(views.clause_ids(found))}.")
+    return result
+
+
+def _iso_date(value: str) -> str:
+    try:
+        return date.fromisoformat(value.strip()).isoformat()
+    except ValueError:
+        raise ToolError("as_of must be a date like 2026-12-01.") from None
 
 
 # --- admin -----------------------------------------------------------------

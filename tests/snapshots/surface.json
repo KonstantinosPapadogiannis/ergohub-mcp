@@ -1,6 +1,7 @@
 {
   "additions": [
-    "search_knowledge"
+    "search_knowledge",
+    "get_policy"
   ],
   "frozen": {
     "prompts": {
