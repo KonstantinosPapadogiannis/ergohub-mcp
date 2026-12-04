@@ -138,7 +138,12 @@ def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
 
 def knowledge_result(r: dict[str, Any]) -> dict[str, Any]:
     """One passage of ErgoHub's own texts. Only policy clauses have a section to cite by number."""
-    section = {"section": r.get("clauseId")} if r.get("kind") == "policy" else {}
+    # slug + version + section is the address of a clause: the assistant builds citation links from it
+    section = (
+        {"slug": r.get("slug"), "version": r.get("version"), "section": r.get("clauseId")}
+        if r.get("kind") == "policy"
+        else {}
+    )
     source = f"knowledge:{r.get('kind')}/{r.get('clauseId') or r.get('slug') or ''}"
     return {"kind": r.get("kind"), **section, "title": r.get("title"), "text": untrusted(r.get("text") or "", source)}
 

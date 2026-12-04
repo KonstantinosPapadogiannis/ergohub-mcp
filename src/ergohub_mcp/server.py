@@ -187,6 +187,10 @@ async def search_knowledge(
         str | None,
         Field(description="Optional date YYYY-MM-DD: search the texts as they applied then. Default: today."),
     ] = None,
+    route_hint: Annotated[
+        str | None,
+        Field(max_length=200, description="The page the user is on (a path such as /profile), when the prompt names it."),
+    ] = None,
 ) -> dict[str, Any]:
     """[ANY ROLE] Search ErgoHub's own texts: policies, help pages and what the platform can do.
     Use it for questions about rules and how things work. Returns only passages the signed-in user's
@@ -194,6 +198,8 @@ async def search_knowledge(
     body: dict[str, str] = {"query": query.strip()}
     if as_of is not None:
         body["asOf"] = _iso_date(as_of)
+    if route_hint and route_hint.strip():
+        body["routeHint"] = route_hint.strip()
     answer = await _call(ctx, "POST", "/api/knowledge/search", json_body=body) or {}
     return {
         "outcome": answer.get("outcome"),

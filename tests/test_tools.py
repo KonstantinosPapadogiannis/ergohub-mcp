@@ -322,7 +322,25 @@ async def test_search_knowledge_posts_only_the_query():
     out = await server.search_knowledge(ctx("FREELANCER", "nikos"), "  how are reviews published?  ")
     assert route.calls.last.request.read() == b'{"query":"how are reviews published?"}'
     assert out["outcome"] == "ok" and out["as_of"] == "2026-12-01"
-    assert out["results"] == [{"kind": "policy", "section": "REV-1.1", "title": "Reviews", "text": _wrapped("...", "knowledge:policy/REV-1.1")}]
+    assert out["results"] == [
+        {
+            "kind": "policy",
+            "slug": "reviews",
+            "version": 1,
+            "section": "REV-1.1",
+            "title": "Reviews",
+            "text": _wrapped("...", "knowledge:policy/REV-1.1"),
+        }
+    ]
+
+
+@respx.mock
+async def test_search_knowledge_forwards_the_route_hint_and_only_when_given():
+    route = respx.post(f"{BASE}/api/knowledge/search").respond(200, json={"outcome": "ok", "asOf": "2026-11-30", "results": []})
+    await server.search_knowledge(ctx(), "passkey?", route_hint="/profile")
+    assert route.calls.last.request.read() == b'{"query":"passkey?","routeHint":"/profile"}'
+    await server.search_knowledge(ctx(), "passkey?", route_hint="  ")
+    assert route.calls.last.request.read() == b'{"query":"passkey?"}'
 
 
 @respx.mock
