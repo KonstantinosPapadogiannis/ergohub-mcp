@@ -493,3 +493,56 @@ async def test_search_knowledge_passes_as_of():
     assert out["as_of"] == "2026-11-30"
     with pytest.raises(ToolError, match="as_of"):
         await server.search_knowledge(ctx(), "reviews?", as_of="yesterday")
+
+
+@respx.mock
+async def test_explain_availability_maps_reason_codes_and_sections():
+    route = respx.get(f"{BASE}/api/knowledge/availability", params={"action": "client.project.edit", "target": "7"}).respond(
+        200,
+        json={
+            "allowed": False,
+            "reasonCodes": ["PROJECT_WRONG_STATE"],
+            "nextStep": "Επεξεργασία γίνεται μόνο σε project «Σε αναμονή» ή «Απορρίφθηκε».",
+            "clauseIds": ["LIST-4.1"],
+        },
+    )
+    out = await server.explain_availability(ctx(), "client.project.edit", 7)
+    assert route.called and "freelancer" not in str(route.calls.last.request.url)
+    assert out == {
+        "allowed": False,
+        "reasons": ["PROJECT_WRONG_STATE"],
+        "next_step": "Επεξεργασία γίνεται μόνο σε project «Σε αναμονή» ή «Απορρίφθηκε».",
+        "sections": ["LIST-4.1"],
+    }
+
+
+@respx.mock
+async def test_explain_availability_forwards_the_optional_freelancer():
+    route = respx.get(f"{BASE}/api/knowledge/availability", params={"action": "client.chat.send", "target": "7", "freelancer": "nikos"}).respond(
+        200, json={"allowed": True, "reasonCodes": [], "nextStep": None, "clauseIds": []}
+    )
+    out = await server.explain_availability(ctx(), "client.chat.send", 7, freelancer="nikos")
+    assert route.called and out["allowed"] is True and out["reasons"] == [] and out["next_step"] is None
+
+
+@respx.mock
+async def test_explain_availability_forbidden_action_returns_no_clause_text():
+    respx.get(f"{BASE}/api/knowledge/availability").respond(403, json={"code": "FORBIDDEN", "detail": "REV-1.1 secret clause text"})
+    with pytest.raises(ToolError) as e:
+        await server.explain_availability(ctx("FREELANCER"), "admin.project.approve", 7)
+    assert "secret clause text" not in str(e.value) and "\n" not in str(e.value)
+
+
+@respx.mock
+async def test_explain_availability_unknown_action_lists_valid_ones_without_a_request():
+    route = respx.get(f"{BASE}/api/knowledge/availability").respond(200, json={})
+    with pytest.raises(ToolError) as e:
+        await server.explain_availability(ctx(), "client.project.paint", 7)
+    assert not route.called
+    for action in ("client.project.edit", "admin.project.deny", "freelancer.chat.send"):
+        assert action in str(e.value)
+
+
+async def test_explain_availability_description_lists_every_action():
+    tool = next(t for t in await server.mcp.list_tools() if t.name == "explain_availability")
+    assert all(a in tool.description for a in server.AVAILABILITY_ACTIONS) and len(server.AVAILABILITY_ACTIONS) == 12

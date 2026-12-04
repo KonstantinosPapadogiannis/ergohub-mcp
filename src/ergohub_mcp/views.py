@@ -177,6 +177,16 @@ def policy(p: dict[str, Any], clause_id: str | None = None) -> dict[str, Any] | 
     }
 
 
+def availability(a: dict[str, Any]) -> dict[str, Any]:
+    """The backend's availability answer: reason codes and clause ids only, never clause text."""
+    return {
+        "allowed": bool(a.get("allowed")),
+        "reasons": list(a.get("reasonCodes") or []),
+        "next_step": a.get("nextStep"),
+        "sections": list(a.get("clauseIds") or []),
+    }
+
+
 def clause_ids(p: dict[str, Any]) -> list[str]:
     return [m[1] for m in _CLAUSE.finditer(p.get("body") or "")]
 

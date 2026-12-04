@@ -220,6 +220,53 @@ async def get_policy(
     return result
 
 
+# Closed list of the backend's availability catalogue (docs/capabilities/availability.yml). The
+# backend rejects anything else with 400; the list is here so the model picks one from the description.
+AVAILABILITY_ACTIONS = (
+    "client.project.edit",
+    "client.project.delete",
+    "client.project.complete",
+    "freelancer.project.complete",
+    "client.application.accept",
+    "freelancer.application.submit",
+    "client.review.post",
+    "freelancer.review.post",
+    "client.chat.send",
+    "freelancer.chat.send",
+    "admin.project.approve",
+    "admin.project.deny",
+)
+
+
+@mcp.tool(annotations=READ)
+async def explain_availability(
+    ctx: Context,
+    action: Annotated[str, Field(max_length=60, description="One action id from the list in the tool description.")],
+    target: Annotated[int, Field(ge=1, description="Id of the project the action would be done on.")],
+    freelancer: Annotated[
+        str | None,
+        Field(max_length=80, description="Username of the freelancer, only for client.application.accept and client.chat.send."),
+    ] = None,
+) -> dict[str, Any]:
+    """[ANY ROLE] Explain why an action is or is not available to the signed-in user on one project.
+    Use it for "why can't I ...?" and "can I ...?" questions. Returns allowed, reasons (codes),
+    next_step (what to do instead) and sections (ids of the policy clauses to cite; read them with
+    get_policy). Nothing is changed. The backend decides; the tool only relays its answer.
+    Actions: client.project.edit, client.project.delete, client.project.complete,
+    freelancer.project.complete, client.application.accept, freelancer.application.submit,
+    client.review.post, freelancer.review.post, client.chat.send, freelancer.chat.send,
+    admin.project.approve, admin.project.deny."""
+    if action not in AVAILABILITY_ACTIONS:
+        raise ToolError(f"Unknown action '{action}'. Valid actions: {', '.join(AVAILABILITY_ACTIONS)}.")
+    params = {"action": action, "target": target}
+    if freelancer is not None:
+        params["freelancer"] = freelancer
+    answer = await _call(ctx, "GET", f"/api/knowledge/availability?{urlencode(params)}")
+    if not isinstance(answer, dict):
+        raise ToolError("ErgoHub gave no availability answer.")
+    return views.availability(answer)
+
+
 def _iso_date(value: str) -> str:
     try:
         return date.fromisoformat(value.strip()).isoformat()

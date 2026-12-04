@@ -41,7 +41,7 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 
 | Role | Tools |
 |---|---|
-| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `get_policy`, `complete_project`, `my_assistant_actions` |
+| Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `get_policy`, `explain_availability`, `complete_project`, `my_assistant_actions` |
 | Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
 | Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
 | Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects` |
@@ -66,6 +66,11 @@ a question of up to 500 characters, in Greek or English, and an optional `as_of`
 `get_policy(slug, clause_id?, as_of?)` reads the exact wording of a policy: `slug`, `version`,
 `effective_from`, a `status_notice` (not yet in force, or not yet reviewed by a lawyer) and the `clauses`
 (`id`, `title`, `text`), or the one clause asked for.
+
+`explain_availability(action, target, freelancer?)` answers "why can't I …?" for one of 12 actions (ids such as
+`client.project.edit` or `freelancer.application.submit`, listed in the tool description) on one project. It relays
+the backend's check as `allowed`, `reasons` (codes), `next_step` and `sections` (clause ids to read with `get_policy`).
+It changes nothing and returns no clause text.
 
 The API returns only the passages that the caller's role may read. The tool needs an ErgoHub
 installation with
