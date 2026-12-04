@@ -50,7 +50,8 @@ async def test_no_unlisted_additions():
 
 async def test_the_surface_is_the_28_frozen_tools_plus_exactly_the_listed_additions():
     snap, current = _snapshot(), await _current()
-    assert set(current["tools"]) == set(snap["frozen"]["tools"]) | set(snap["additions"])
+    frozen = set(snap["frozen"]["tools"]) | set(snap["frozen"]["prompts"])
+    assert set(current["tools"]) | set(current["prompts"]) == frozen | set(snap["additions"])
     assert {"search_knowledge", "get_policy"} <= set(snap["additions"])
 
 

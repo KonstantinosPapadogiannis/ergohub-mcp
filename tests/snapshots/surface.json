@@ -2,7 +2,8 @@
   "additions": [
     "search_knowledge",
     "get_policy",
-    "explain_availability"
+    "explain_availability",
+    "explain_why_i_cannot"
   ],
   "frozen": {
     "prompts": {

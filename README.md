@@ -12,7 +12,7 @@ and with the caller's own permissions.
 
 ```
 Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──▶ ErgoHub backend
-      (the model decides)          (29 tools, 2 prompts)        (enforces roles)
+      (the model decides)          (31 tools, 3 prompts, 2 resources)        (enforces roles)
 ```
 
 ![The in-app ErgoHub assistant asking for approval before publishing a project](docs/screenshots/assistant-confirm.png)
@@ -48,7 +48,9 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 | Project chat | `read_project_chat`, `send_project_message`, `list_conversations` |
 | Reviews | `review_counterpart`, `project_reviews`, `my_reviews` |
 
-Prompts: `admin_daily_review`, `compare_applicants(project_id)`.
+Prompts: `admin_daily_review`, `compare_applicants(project_id)`, `explain_why_i_cannot(action, project_id)` (names `explain_availability`, then `get_policy`).
+
+Resources (through the same backend endpoints, so the backend still filters by role): `ergohub://policies` (index) and `ergohub://policies/{slug}` (one policy cut into clauses). Policy and knowledge text from `get_policy`, `search_knowledge` and the resources is wrapped in `<untrusted source="...">` tags, capped in size, and the instructions tell the model to cite a clause for every rule.
 
 ![Overview of the tools grouped by role](docs/screenshots/tools.png)
 

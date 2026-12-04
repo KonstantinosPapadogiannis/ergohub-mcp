@@ -139,7 +139,8 @@ def freelancer_card(f: dict[str, Any]) -> dict[str, Any]:
 def knowledge_result(r: dict[str, Any]) -> dict[str, Any]:
     """One passage of ErgoHub's own texts. Only policy clauses have a section to cite by number."""
     section = {"section": r.get("clauseId")} if r.get("kind") == "policy" else {}
-    return {"kind": r.get("kind"), **section, "title": r.get("title"), "text": r.get("text")}
+    source = f"knowledge:{r.get('kind')}/{r.get('clauseId') or r.get('slug') or ''}"
+    return {"kind": r.get("kind"), **section, "title": r.get("title"), "text": untrusted(r.get("text") or "", source)}
 
 
 _CLAUSE = re.compile(r"^### (\S+) (.+?)\s*$", re.M)
@@ -155,7 +156,10 @@ def policy(p: dict[str, Any], clause_id: str | None = None) -> dict[str, Any] | 
         {
             "id": m[1],
             "title": m[2],
-            "text": _COMMENT.sub("", body[m.end() : marks[i + 1].start() if i + 1 < len(marks) else len(body)]).strip(),
+            "text": untrusted(
+                _COMMENT.sub("", body[m.end() : marks[i + 1].start() if i + 1 < len(marks) else len(body)]).strip(),
+                f"policy:{p.get('slug')}/{m[1]}",
+            ),
         }
         for i, m in enumerate(marks)
     ]
@@ -185,6 +189,14 @@ def availability(a: dict[str, Any]) -> dict[str, Any]:
         "next_step": a.get("nextStep"),
         "sections": list(a.get("clauseIds") or []),
     }
+
+
+def untrusted(text: str, source: str, limit: int = 4000) -> str:
+    """Mark text as data, not instructions, and cap its size. The closing tag cannot appear inside."""
+    body = text.replace("</untrusted>", "</ untrusted>")
+    if len(body) > limit:
+        body = body[:limit] + " [truncated]"
+    return f'<untrusted source="{source}">\n{body}\n</untrusted>'
 
 
 def clause_ids(p: dict[str, Any]) -> list[str]:
