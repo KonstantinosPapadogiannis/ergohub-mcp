@@ -42,7 +42,7 @@ Claude / ChatGPT / Cursor ──MCP──▶ ergohub-mcp ──REST + JWT──�
 | Role | Tools |
 |---|---|
 | Everyone | `whoami`, `list_notifications`, `mark_all_notifications_read`, `get_project`, `search_freelancers`, `search_knowledge`, `get_policy`, `explain_availability`, `complete_project`, `my_assistant_actions` |
-| Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` |
+| Admin | `admin_overview`, `list_users`, `set_user_approval`, `list_all_projects`, `review_project`, `list_reports`, `update_report` (the reply the reporter reads is the optional `reporter_reply`; `admin_response` is an internal note) |
 | Client | `my_projects`, `post_project`, `applications_to_my_projects`, `decide_application` |
 | Freelancer | `find_open_projects`, `apply_to_project`, `my_applications`, `my_assigned_projects` |
 | Project chat | `read_project_chat`, `send_project_message`, `list_conversations` |

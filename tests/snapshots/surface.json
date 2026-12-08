@@ -1113,11 +1113,11 @@
           "open_world_hint": false,
           "read_only_hint": false
         },
-        "description": "[ADMIN] Change a report's status and reply to the reporter, who gets a notification.",
+        "description": "[ADMIN] Change a report's status; the reporter is notified. admin_response is an internal note the reporter\n    never sees. Closing (RESOLVED or DISMISSED) needs reporter_reply, or one already stored; otherwise ErgoHub\n    refuses with 422 and changes nothing.",
         "input_schema": {
           "properties": {
             "admin_response": {
-              "description": "Reply shown to the reporter.",
+              "description": "Internal admin note. The reporter never sees it; it is not a reply.",
               "title": "Admin Response",
               "type": "string"
             },
@@ -1125,6 +1125,19 @@
               "description": "Report id.",
               "title": "Report Id",
               "type": "integer"
+            },
+            "reporter_reply": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The reply the reporter reads on their reports page. Pass it only when the admin asked for that text or dictated it; never compose it yourself. Without a reply a report cannot be closed.",
+              "title": "Reporter Reply"
             },
             "status": {
               "description": "New status.",

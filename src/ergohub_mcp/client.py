@@ -68,12 +68,13 @@ _STATUS_HINTS = {
     403: "Forbidden (403). Your ErgoHub role is not allowed to do this, "
     "or the account has not been approved by an admin yet.",
     404: "Not found (404). Check the id or username.",
+    422: "ErgoHub refused the request (422). Nothing was changed.",
 }
 
 
 def _reason(r: httpx.Response) -> str:
     """The backend's own explanation from its RFC 7807 body, for rejected requests."""
-    if r.status_code not in (400, 409):
+    if r.status_code not in (400, 409, 422):
         return ""
     try:
         body = r.json()

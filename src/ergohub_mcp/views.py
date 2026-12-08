@@ -91,6 +91,9 @@ def report(r: dict[str, Any]) -> dict[str, Any]:
         status="status",
         created_at="createdAt",
         admin_response="adminResponse",
+        reporter_reply="reporterReply",
+        reporter_reply_at="reporterReplyAt",
+        reporter_reply_updated_at="reporterReplyUpdatedAt",
     ) | _names(r, reporter_name="reporterName")
 
 

@@ -399,16 +399,24 @@ async def update_report(
     ctx: Context,
     report_id: Annotated[int, Field(description="Report id.")],
     status: Annotated[ReportStatus, Field(description="New status.")],
-    admin_response: Annotated[str, Field(description="Reply shown to the reporter.")],
+    admin_response: Annotated[
+        str, Field(description="Internal admin note. The reporter never sees it; it is not a reply.")
+    ],
+    reporter_reply: Annotated[
+        str | None,
+        Field(
+            description="The reply the reporter reads on their reports page. Pass it only when the admin asked for "
+            "that text or dictated it; never compose it yourself. Without a reply a report cannot be closed."
+        ),
+    ] = None,
 ) -> str:
-    """[ADMIN] Change a report's status and reply to the reporter, who gets a notification."""
-    await _call(
-        ctx,
-        "PUT",
-        f"/api/report/{report_id}",
-        json_body={"status": status, "adminResponse": admin_response},
-        read_body=False,
-    )
+    """[ADMIN] Change a report's status; the reporter is notified. admin_response is an internal note the reporter
+    never sees. Closing (RESOLVED or DISMISSED) needs reporter_reply, or one already stored; otherwise ErgoHub
+    refuses with 422 and changes nothing."""
+    body: dict[str, str] = {"status": status, "adminResponse": admin_response}
+    if reporter_reply is not None:
+        body["reporterReply"] = reporter_reply
+    await _call(ctx, "PUT", f"/api/report/{report_id}", json_body=body, read_body=False)
     return f"Report {report_id} set to {status}."
 
 

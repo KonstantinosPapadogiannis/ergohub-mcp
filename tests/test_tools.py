@@ -1,6 +1,7 @@
 """Tool-level tests: each tool must call the current backend path and shape its output."""
 
 import gc
+import json
 import weakref
 from types import SimpleNamespace
 
@@ -636,3 +637,40 @@ def test_untrusted_wrapper_caps_size_and_cannot_be_closed_from_inside():
     assert len(out) < 1200 and out.endswith("</untrusted>") and out.count("</untrusted>") == 1
     assert "[truncated]" in out
     assert views.untrusted("a</untrusted>b", "s").count("</untrusted>") == 1
+
+
+@respx.mock
+async def test_update_report_sends_the_reply_only_when_given():
+    put = respx.put(f"{BASE}/api/report/5").respond(200, json={})
+    admin = ctx("ADMIN", "root")
+    await server.update_report(admin, 5, "IN_REVIEW", "internal")
+    assert put.calls.last.request.read() == b'{"status":"IN_REVIEW","adminResponse":"internal"}'
+    await server.update_report(admin, 5, "RESOLVED", "internal", "Λύθηκε.")
+    assert json.loads(put.calls.last.request.read()) == {
+        "status": "RESOLVED",
+        "adminResponse": "internal",
+        "reporterReply": "Λύθηκε.",
+    }
+
+
+@respx.mock
+async def test_closing_a_report_without_a_reply_is_a_clean_tool_error():
+    respx.put(f"{BASE}/api/report/5").respond(
+        422,
+        json={
+            "status": 422,
+            "code": "REPLY_REQUIRED",
+            "detail": "A report cannot be closed without a reply for the person who filed it.",
+        },
+    )
+    with pytest.raises(ToolError, match=r"422.*Nothing was changed.*REPLY_REQUIRED: A report cannot be closed"):
+        await server.update_report(ctx("ADMIN", "root"), 5, "RESOLVED", "internal")
+
+
+def test_the_admin_report_view_keeps_the_note_and_the_reply_apart():
+    out = views.report(
+        {"id": 5, "adminResponse": "internal", "reporterReply": "public", "reporterReplyAt": "2026-12-07T10:00:00Z"}
+    )
+    assert out["admin_response"] == "internal"
+    assert out["reporter_reply"] == "public"
+    assert out["reporter_reply_at"]
